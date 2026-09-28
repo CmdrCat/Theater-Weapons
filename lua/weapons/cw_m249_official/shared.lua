@@ -29,8 +29,8 @@ if CLIENT then
 	SWEP.ForeGripOffsetCycle_Reload_Empty = 0.93
 	SWEP.FireMoveMod = 0.6
 
-	SWEP.CustomizePos = Vector(10, -4, 2) -- Looking at side profile here
-	SWEP.CustomizeAng = Vector(0.605, 90, -0.217)
+	--SWEP.CustomizePos = Vector(10, -4, 2) -- Looking at side profile here
+	--SWEP.CustomizeAng = Vector(0.605, 90, -0.217)
 	
 	SWEP.IronsightPos = Vector(-2.05, -1.964, 0.972)
 	SWEP.IronsightAng = Vector(0, 0, 0)
