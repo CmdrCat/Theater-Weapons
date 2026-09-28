@@ -9,7 +9,7 @@ DamageMult = -4 / 11,
 FireDelayMult = -5 / 18}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/kmz")
 	att.description = {[1] = {t = "An assault rifle with minimal recoil due to a balanced action", c = CustomizableWeaponry.textColors.POSITIVE}}
 end
 

@@ -10,7 +10,7 @@ att.statModifiers = {DamageMult = 1 / 3,
 	ReloadSpeedMult = 0.25}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/ohioordinance")
 	att.description = {[1] = {t = "Installs internals for the HCAR, a semi-automatic variant", c = CustomizableWeaponry.textColors.VPOSITIVE},
 					   [2] = {t = "Increases effective range by 5 M", c = CustomizableWeaponry.textColors.POSITIVE},
 					   [3] = {t = "Increases damage fall off by 5%", c = CustomizableWeaponry.textColors.NEGATIVE}}

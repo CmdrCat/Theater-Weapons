@@ -8,7 +8,7 @@ att.statModifiers = {HipSpreadMult = -0.5,
 					 VelocitySensitivityMult = 6000}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/advancedwarfare")
 	att.description = {[1] = {t = "Steady-shooting variant dependent on whether it is dual / single-wielded. ", c = CustomizableWeaponry.textColors.COSMETIC},
 					   [2] = {t = "Increases headshot multiplier from 1.05 to 1.1", c = CustomizableWeaponry.textColors.POSITIVE},
 					   [3] = {t = "Decreases magazine capacity to 32 rounds", c = CustomizableWeaponry.textColors.NEGATIVE},

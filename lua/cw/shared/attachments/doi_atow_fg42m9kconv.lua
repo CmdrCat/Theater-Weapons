@@ -13,7 +13,7 @@ MaxSpreadIncMult = -0.99,
 VelocitySensitivityMult = -1}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/m9k")
 	att.description = {[1] = {t = "Tight hipfire spread at the cost of lethality", c = CustomizableWeaponry.textColors.VPOSITIVE}}
 end
 

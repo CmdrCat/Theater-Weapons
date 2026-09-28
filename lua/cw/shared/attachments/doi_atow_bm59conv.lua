@@ -12,7 +12,7 @@ att.statModifiers = {FireDelayMult = -8 / 15,
 					 HipSpreadMult = 0.2}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/beretta")
 	att.description = {[1] = {t = "Select-fire, 7.62x51MM conversion", c = CustomizableWeaponry.textColors.VPOSITIVE},
 					   [2] = {t = "Change firemode by pressing E + R", c = CustomizableWeaponry.textColors.POSITIVE},
 					   [3] = {t = "Decreases effective range by 20 M", c = CustomizableWeaponry.textColors.NEGATIVE},

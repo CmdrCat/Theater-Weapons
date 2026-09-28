@@ -7,7 +7,7 @@ att.statModifiers = {FireDelayMult = -2 / 5,
 DamageMult = -11 / 36}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/blackops2")
 	att.description = {[1] = {t = "Converts to 4-round burst only", c = CustomizableWeaponry.textColors.VPOSITIVE}}
 end
 

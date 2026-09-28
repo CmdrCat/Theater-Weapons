@@ -10,7 +10,7 @@ RecoilMult = -0.01,
 ReloadSpeedMult = 0.07}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/mauser")
 	att.description = {[1] = {t = "Adds a full-auto firemode.", c = CustomizableWeaponry.textColors.VPOSITIVE},
 	[2] = {t = "Change firemode by pressing E + R", c = CustomizableWeaponry.textColors.POSITIVE}}
 end

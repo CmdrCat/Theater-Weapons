@@ -10,7 +10,7 @@ RecoilMult = -0.75,
 HipSpreadMult = -0.99,}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/heckler&koch")
 	att.description = {[1] = {t = "Converts to a semi-auto .22 LR carbine", c = CustomizableWeaponry.textColors.VPOSITIVE},
 					   [2] = {t = "Decreases capacity to 25 rounds", c = CustomizableWeaponry.textColors.NEGATIVE}}
 end

@@ -11,7 +11,7 @@ RecoilMult = 1.5,
 HipSpreadMult = 0.074}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/izhmash")
 	att.description = {[1] = {t = "Smoothbore variant that fires an experimental APFSDS round", c = CustomizableWeaponry.textColors.VPOSITIVE},
 					   [2] = {t = "Decreases headshot multiplier from 2.0 to 1.2", c = CustomizableWeaponry.textColors.NEGATIVE},
 					   [3] = {t = "Increases surface penetration by 250%", c = CustomizableWeaponry.textColors.POSITIVE},

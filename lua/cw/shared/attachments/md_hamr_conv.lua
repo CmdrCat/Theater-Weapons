@@ -12,7 +12,7 @@ att.statModifiers = {DamageMult = -2 / 21,
 	AimSpreadMult = 3.17}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/fnherstal")
 	att.description = {[1] = {t = "A squad automatic weapon based on the SCAR, chambered in 5.56x45MM", c = CustomizableWeaponry.textColors.VPOSITIVE},
 					   [2] = {t = "Increases capacity to 100 rounds", c = CustomizableWeaponry.textColors.POSITIVE},
 					   [3] = {t = "Decreases damage fall off by 5%", c = CustomizableWeaponry.textColors.POSITIVE}}

@@ -10,7 +10,7 @@ att.statModifiers = {DamageMult = -8 / 33,
 	ReloadSpeedMult = 0.4}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/ruger")
 	att.description = {[1] = {t = "Fire 5.56x45MM rounds, which have less recoil and damage.", c = CustomizableWeaponry.textColors.VPOSITIVE},
 					   [2] = {t = "Increases capacity to 30 rounds", c = CustomizableWeaponry.textColors.POSITIVE},
 					   [3] = {t = "Decreases effective range by 50 M", c = CustomizableWeaponry.textColors.NEGATIVE}}

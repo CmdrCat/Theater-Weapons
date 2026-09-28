@@ -8,7 +8,7 @@ att.statModifiers = {DamageMult = -13 / 24,
 	HipSpreadMult = 4}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/mrwilk")
 	att.description = {[1] = {t = "Converts to the MP57, a fully-automatic-only variant", c = CustomizableWeaponry.textColors.VPOSITIVE},
 [2] = {t = "Change fire mode by pressing E + R", c = CustomizableWeaponry.textColors.POSITIVE}}
 end

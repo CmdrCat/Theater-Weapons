@@ -8,7 +8,7 @@ FireDelayMult = -9 / 40,
 RecoilMult = -0.1}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/cgi")
 	att.description = {[1] = {t = "Uses custom internals machined by C.G.I.", c = CustomizableWeaponry.textColors.POSITIVE}}
 end
 function att:attachFunc()

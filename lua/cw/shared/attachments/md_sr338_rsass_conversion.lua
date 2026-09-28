@@ -10,7 +10,7 @@ att.statModifiers = {DamageMult = -46 / 95,
 	ReloadSpeedMult = 0.08}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/remington")
 	att.description = {[1] = {t = "Precise, fast-firing semi-automatic sniper rifle chambered in 7.62x51MM", c = CustomizableWeaponry.textColors.VPOSITIVE},
 					   [2] = {t = "Increases capacity to 20 rounds", c = CustomizableWeaponry.textColors.POSITIVE},
 					   [3] = {t = "Decrease effective range by 50 M", c = CustomizableWeaponry.textColors.NEGATIVE}}

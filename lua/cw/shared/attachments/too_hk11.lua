@@ -8,7 +8,7 @@ RecoilMult = -0.45,
 DamageMult = -3 / 7}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/heckler&koch")
 	att.description = {[1] = {t = "Light machine gun variant with a heavy barrel and increased cyclic rate", c = CustomizableWeaponry.textColors.POSITIVE},
 					   [2] = {t = "Decreases movement speed by 15 points", c = CustomizableWeaponry.textColors.NEGATIVE}}
 end

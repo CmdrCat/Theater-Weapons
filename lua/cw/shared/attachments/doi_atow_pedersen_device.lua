@@ -13,7 +13,7 @@ att.statModifiers = {
 }
 
 if CLIENT then
-    att.displayIcon = surface.GetTextureID("atts/fullautorec")
+    att.displayIcon = surface.GetTextureID("atts/rockislandarmory")
     att.description = {
         [1] = {t = "Converts to a self-loading .30 caliber rifle; 40-round mag not included", c = CustomizableWeaponry.textColors.POSITIVE},
         [2] = {t = "Decreases effective range by 60M", c = CustomizableWeaponry.textColors.NEGATIVE},

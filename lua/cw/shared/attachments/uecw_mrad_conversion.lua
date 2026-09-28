@@ -11,7 +11,7 @@ att.statModifiers = {DamageMult = -3 / 37,
 	VelocitySensitivityMult = -0.28}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/barrett")
 	att.description = {[1] = {t = "Converts to an MRAD chambered in .308 Winchester.", c = CustomizableWeaponry.textColors.VPOSITIVE}}
 end
 
@@ -34,7 +34,7 @@ end
 		"Bullet_1",
 		"Bullet_2",
 	}
-	self.FireSound = "DOIG98_FIRE"
+	self.FireSound = "DOIK98_FIRE"
     self.FireSoundSuppressed = "CW_SVD_OFFICIAL_FIRE_SUPPRESSED"
 	self.Primary.Ammo = ".308 Winchester"
 	self.PrintName = "Barrett MRAD"

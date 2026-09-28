@@ -9,7 +9,7 @@ RecoilMult = -0.6,
 AimSpreadMult = 4}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/rheinmetall")
 	att.description = {[1] = {t = "The MG 3 fires shofter-shooting 7.62x51MM rounds at the cost of fire rate.", c = CustomizableWeaponry.textColors.VPOSITIVE},
 					   [2] = {t = "Decreases capacity to 100 rounds", c = CustomizableWeaponry.textColors.NEGATIVE},}
 end

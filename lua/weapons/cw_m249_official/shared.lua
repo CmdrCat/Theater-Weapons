@@ -28,6 +28,9 @@ if CLIENT then
 	SWEP.ForeGripOffsetCycle_Reload = 0.9
 	SWEP.ForeGripOffsetCycle_Reload_Empty = 0.93
 	SWEP.FireMoveMod = 0.6
+
+	SWEP.CustomizePos = Vector(10, -4, 2) -- Looking at side profile here
+	SWEP.CustomizeAng = Vector(0.605, 90, -0.217)
 	
 	SWEP.IronsightPos = Vector(-2.05, -1.964, 0.972)
 	SWEP.IronsightAng = Vector(0, 0, 0)
@@ -84,7 +87,12 @@ if CLIENT then
 		["md_m24930rndstanag"] = { type = "Model", model = "models/gmod4phun/usgimag.mdl", bone = "Weapon", rel = "", pos = Vector(0.91, -0.685, 2.705), angle = Angle(45, 0, 0), size = Vector(0.62, 0.62, 0.62), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
 		["md_m24930rndpmag"] = { type = "Model", model = "models/gmod4phun/pmag30.mdl", bone = "Weapon", rel = "", pos = Vector(2.05, -0.489, 1.548), angle = Angle(0, -90, 45), size = Vector(0.54, 0.54, 0.54), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
 		["md_m24940rndemag"] = { type = "Model", model = "models/gmod4phun/emag.mdl", bone = "Weapon", rel = "", pos = Vector(1.826, -0.685, 1.77), angle = Angle(45, 0, 0), size = Vector(0.52, 0.52, 0.52), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
-		["md_m24960rndsurefire"] = { type = "Model", model = "models/gmod4phun/60rndmag.mdl", bone = "Weapon", rel = "", pos = Vector(1.216, 0.975, 2.27), angle = Angle(45, 0, 0), size = Vector(0.75, 0.75, 0.75), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} }
+		["md_m24960rndsurefire"] = { type = "Model", model = "models/gmod4phun/60rndmag.mdl", bone = "Weapon", rel = "", pos = Vector(1.216, 0.975, 2.27), angle = Angle(45, 0, 0), size = Vector(0.75, 0.75, 0.75), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
+		--Stocks
+		["bg_ar15regularstock_m249"] = {model = "models/cw2/rifles/ar15.mdl", bone = "Weapon", pos = Vector(2.220, -13.12, 4.867), angle = Angle(0, -90, 0), size = Vector(1, 1, 1)},
+		["bg_ar15sturdystock_m249"] = {model = "models/cw2/rifles/ar15.mdl", bone = "Weapon", pos = Vector(2.220, -13.12, 4.867), angle = Angle(0, -90, 0), size = Vector(1, 1, 1)},
+		["bg_acrstock_m249"] = {model = "models/weapons/v_mas_scar.mdl", bone = "Weapon", pos = Vector(-19.622, -5.04, 27.596), angle = Angle(148.659, 67.924, -122.84), size = Vector(1, 1, 1)},
+		["bg_scarstock_m249"] = {model = "models/weapons/v_mas_scar.mdl", bone = "Weapon", pos = Vector(1.707, -11.82, 5.143), angle = Angle(0, -90, 0), size = Vector(1, 1, 1)}
 	}
 
 	SWEP.ForeGripHoldPos = {
@@ -125,14 +133,16 @@ SWEP.StockBGs = {main = 2, regular = 0, none = 1}
 SWEP.MagBGs = {main = 3, regular = 0, none = 1}
 SWEP.RearGripBGs = {main = 4, regular = 0, none = 1}
 SWEP.CarryHandleBGs = {main = 5, regular = 0, none = 1}
+SWEP.StockCapBGs = {main = 6, regular = 0, none = 1}
 
 SWEP.Trivia = {text = "A US army's light machine gun of choice, the M249 has seen combat in a plethora of conflicts.", x = -300, y = -450}
 
 SWEP.Attachments = {[1] = {header = "Sight", offset = {800, -300},  atts = {"md_microt1", "md_aimpoint", "md_schmidt_shortdot", "md_acog"}},
 	[2] = {header = "Muzzle", offset = {-500, -300}, atts = {"md_saker"}},
 	[3] = {header = "Handguard", offset = {-500, 150}, atts = {"md_foregrip", "md_bipod"}},
-	[4] = {header = "Magazine", offset = {-500, 600}, atts = {"md_m24930rndstanag", "md_m24930rndpmag", "md_m24940rndemag", "md_m24960rndsurefire"}},
-	[5] = {header = "Skins", offset = {800, 650}, atts = {"md_skinburger", "md_skincheckered", "md_skindonut", "md_skinmicrochip", "md_skinmosaic", "md_skinnoir","md_skinrunes", "md_skinyellowjacket"}},
+	[4] = {header = "Stock", offset = {2000, 150}, atts = {"bg_ar15regularstock_m249", "bg_ar15sturdystock_m249", "bg_acrstock_m249", "bg_scarstock_m249", "bg_nostock"}},
+	[5] = {header = "Magazine", offset = {-500, 600}, atts = {"md_m24930rndstanag", "md_m24930rndpmag", "md_m24940rndemag", "md_m24960rndsurefire"}},
+	[6] = {header = "Skins", offset = {800, 650}, atts = {"md_skinburger", "md_skincheckered", "md_skindonut", "md_skinmicrochip", "md_skinmosaic", "md_skinnoir","md_skinrunes", "md_skinyellowjacket"}},
 	["+use"] = {header = "Stance", offset = {1500, -300}, atts = {"too_optic_tacstance"}},
 	["+reload"] = {header = "Ammo", offset = {800, 150}, atts = {"am_magnum", "am_matchgrade", "am_atow_lowvel", "am_atow_heavy", "am_atow_ap"}}}
 
