@@ -39,9 +39,12 @@ if CLIENT then
 	
 	SWEP.AltIronPos = Vector(-1.803, 0, 0.91)
 	SWEP.AltIronAng = Vector(0.3, 0.0047, 6.5882)
+
+	SWEP.KalishnilugerIronPos = Vector(-3.213, 1.5, 0.711)
+	SWEP.KalishnilugerIronAng = Vector(0, 0, -43)
 	
-	SWEP.SprintPos = Vector(3.8409, -11.9318, -9.5227)
-	SWEP.SprintAng = Vector(59.3182, -2.0455, 2.0455)
+	SWEP.SprintPos = Vector(2, 0, 4.320)
+	SWEP.SprintAng = Vector(-25, 27, 0)
 
 	SWEP.CustomizePos_Orig = Vector(9.75, -7.5, 2.7)
 	SWEP.CustomizeAng_Orig = Vector(15, 47, 30)
@@ -65,7 +68,15 @@ if CLIENT then
 	SWEP.LuaVMRecoilAxisMod = {vert = 1, hor = 2, roll = 2, forward = 1.5, pitch = 2}
 	SWEP.CustomizationMenuScale = 0.0135 --  0.0165
 	
-	SWEP.AttachmentModelsVM = {["doi_atow_unisuppressor"] = {model = "models/khrcw2/doipack/attachments/unisuppressor.mdl", pos = Vector(0, 4.39, -0.08), angle = Angle(0, -90, 0), size = Vector(.7, .7, .7), bone = "P80_Barrel"}
+	SWEP.AttachmentModelsVM = {["doi_atow_unisuppressor"] = {model = "models/khrcw2/doipack/attachments/unisuppressor.mdl", pos = Vector(0, 4.39, -0.08), angle = Angle(0, -90, 0), size = Vector(.7, .7, .7), bone = "P80_Barrel"},
+							   ["doi_atow_kalashniluger"] =
+							   		{ 
+							    		models =
+											{
+												{model = "models/cw2/rifles/akm_official_v.mdl", bone = "P08", rel = "", pos = Vector(3.561, -14.379, 3.544), angle = Angle(0, -90, 0), size = Vector(0.9, 0.9, 0.9), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
+												{model = "models/cw2/rifles/akm_official_v.mdl", bone = "P08", rel = "", pos = Vector(2.981, -9.401, 3.093), angle = Angle(8, -90, 0), size = Vector(0.75, 0.75, 0.75), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} }
+											}
+									}
 	}
 	
 			SWEP.AttachmentPosDependency = {
@@ -95,7 +106,7 @@ SWEP.Attachments = {
 [3] = {header = "Finish", offset = {50, -350}, atts = {"doi_atow_c96goldfinish"}},
 [1] = {header = "Barrel", offset = {-700, -350}, atts = {"doi_atow_lugerlongbarrel"}},
 [2] = {header = "Muzzle", offset = {-850, 0}, atts = {"doi_atow_unisuppressor"}},
-[4] = {header = "Technique", offset = {750, -350}, atts = {"cw_akimbo"}},
+[4] = {header = "Technique", offset = {750, -350}, atts = {"cw_akimbo", "doi_atow_kalashniluger"}},
 ["+reload"] = {header = "Ammo", offset = {-175,80}, atts = {"am_magnum", "am_matchgrade", "am_atow_lowvel", "am_atow_heavy", "am_atow_ap"}}}
 
 SWEP.Animations = {fire = {"base_fire","base_fire3"},
@@ -200,6 +211,15 @@ SWEP.ReloadTime = 2.15
 SWEP.ReloadHalt = 2.9
 SWEP.ReloadTime_Empty = 2.95
 SWEP.ReloadHalt_Empty = 4
+
+function SWEP:adjustViewmodelPosition(pos, ang)
+    if self.KalishnilugerPos then
+        pos = pos + self.KalishnilugerPos
+        ang = ang + self.KalishnilugerAng
+    end
+
+    return pos, ang
+end
 
 function SWEP:IndividualThink()
 self.Owner.ViewAff = 0
