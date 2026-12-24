@@ -10,6 +10,16 @@ local STINGER_AIR_BASES = {
 	["lvs_base_helicopter"] = true,
 }
 local STINGER_SEAT_CLASS = "prop_vehicle_prisoner_pod"
+local STINGER_NPC_TARGETS = {
+	["npc_helicopter"] = true,
+	["npc_combinedropship"] = true,
+	["npc_combinegunship"] = true,
+}
+local STINGER_NPC_TARGET_CLASSES = {
+	"npc_helicopter",
+	"npc_combinedropship",
+	"npc_combinegunship",
+}
 
 -- A slightly wider acquisition cone makes nearby aircraft easier to hold in
 -- the sight, while the increased range allows useful long-distance locks.
@@ -75,6 +85,7 @@ end
 
 local function IsStingerLockTarget( ent )
 	if not IsValid( ent ) then return false end
+	if STINGER_NPC_TARGETS[ent:GetClass()] then return true end
 
 	if ent:GetClass() == STINGER_SEAT_CLASS then
 		local glideVehicle = GetStingerGlideVehicle( ent )
@@ -148,6 +159,7 @@ end
 
 local function ResolveStingerLockTarget( ent )
 	if not IsValid( ent ) then return NULL end
+	if STINGER_NPC_TARGETS[ent:GetClass()] then return ent end
 	if ent:GetClass() == STINGER_SEAT_CLASS then
 		return IsStingerLockTarget( ent ) and ent or NULL
 	end
@@ -337,6 +349,12 @@ local function aircraft()
 
 		for _, seat in ipairs( ents.FindByClass( STINGER_SEAT_CLASS ) ) do
 			addVehicle( seat )
+		end
+
+		for _, className in ipairs(STINGER_NPC_TARGET_CLASSES) do
+			for _, npc in ipairs(ents.FindByClass(className)) do
+				addVehicle(npc)
+			end
 		end
 	end
 	return vehicles
