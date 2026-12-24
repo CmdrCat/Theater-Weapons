@@ -92,7 +92,7 @@ SWEP.LuaViewmodelRecoilOverride = true
 SWEP.FullAimViewmodelRecoil = false
 SWEP.CanRestOnObjects = true
 
-SWEP.CustomizePos = Vector(-1, 0, 5)
+SWEP.CustomizePos = Vector(-1, 0, 2)
 SWEP.CustomizeAng = Vector(-25, 0, 0)
 
 SWEP.Attachments = {
