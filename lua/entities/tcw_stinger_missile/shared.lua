@@ -3,7 +3,7 @@ AddCSLuaFile("shared.lua")
 
 ENT.Type = "anim"
 ENT.Base = "base_anim"
-ENT.PrintName = "CIGMA 2B Missile"
+ENT.PrintName = "FIM-92 Stinger Missile"
 ENT.Spawnable = false
 ENT.AdminOnly = false
 

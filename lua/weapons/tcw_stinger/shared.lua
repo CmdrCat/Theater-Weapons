@@ -128,6 +128,9 @@ SWEP.AimViewModelFOV = 65
 SWEP.ViewModelFlip	= false
 SWEP.ViewModel		= "models/zeron/v_stisaac.mdl"
 SWEP.WorldModel		= "models/zeron/w_stisaac.mdl"
+SWEP.WM				= "models/zeron/w_stisaac.mdl"
+SWEP.WMPos = Vector(0, 0, 0)
+SWEP.WMAng = Vector(0, 0, 0)
 
 SWEP.Spawnable			= true
 SWEP.AdminSpawnable		= true
@@ -145,8 +148,7 @@ SWEP.Primary.Ammo			= "RPG_Round"
 
 SWEP.FireMoveMod = 0
 SWEP.FireDelay = 60/800
-SWEP.FireSound = "CIGMA_FIRE"
-SWEP.FireSoundSuppressed = "CIGMA_FIRE"
+SWEP.FireSound = "STINGER_FIRE"
 SWEP.Recoil = 0.025
 SWEP.FOVPerShot = 0.15
 
@@ -168,16 +170,81 @@ SWEP.BipodInstalled = false
 --SWEP.RecoilToSpread = 0.25
 
 SWEP.ReloadSpeed = 1
-SWEP.ReloadTime = 4.43
+SWEP.ReloadTime = 3.25
 SWEP.ReloadHalt = 4.43
-SWEP.ReloadTime_Empty = 4.43
+SWEP.ReloadTime_Empty = 3.25
 SWEP.ReloadHalt_Empty = 4.43
+SWEP.ReloadOffsetPos = Vector(0, 0, -5)
+SWEP.ReloadOffsetAng = Angle(0, 0, 0)
 SWEP.SnapToIdlePostReload = false
 
 if CLIENT then
 	function SWEP:IndividualInitialize()
 		self:setTelescopicsFOVRange(self.zoomLevels, self.simpleTelescopicsFOVRange)
 		self:setAttachmentModelState("cigma_scope", true)
+		if IsValid(self.CW_VM) then
+			for _, bodygroup in ipairs(self.CW_VM:GetBodyGroups()) do
+				if bodygroup.name == "tag_iff" then
+					self.CW_VM:SetBodygroup(bodygroup.id, 1)
+					break
+				end
+			end
+		end
+		if IsValid(self.WMEnt) then
+			for _, bodygroup in ipairs(self.WMEnt:GetBodyGroups()) do
+				if bodygroup.name == "tag_iff" then
+					self.WMEnt:SetBodygroup(bodygroup.id, 1)
+					break
+				end
+			end
+		end
+		if not self.StingerReloadOffsetInitialized then
+			self.StingerReloadOffsetInitialized = true
+			local originalSendWeaponAnim = self.sendWeaponAnim
+			self.sendWeaponAnim = function(wep, anim, speed, ...)
+				originalSendWeaponAnim(wep, anim, speed, ...)
+
+				if anim == "reload" or anim == "reload_empty" then
+					local reloadTime = anim == "reload_empty" and wep.ReloadTime_Empty or wep.ReloadTime
+					local animationSpeed = math.max(speed or wep.ReloadSpeed or 1, 0.01)
+					local sequence = wep.Animations and wep.Animations[anim]
+					local soundTable = wep.Sounds and wep.Sounds[sequence or (wep.Animations and wep.Animations.reload)]
+					local soundTime = 0
+
+					for _, soundData in ipairs(soundTable or {}) do
+						soundTime = math.max(soundTime, soundData.time or 0)
+					end
+
+					wep.StingerReloadEnd = CurTime() + math.max(reloadTime or 0, soundTime) / animationSpeed
+				end
+			end
+
+			local originalApplyOffsetToVM = self.applyOffsetToVM
+			self.applyOffsetToVM = function(wep, ...)
+				originalApplyOffsetToVM(wep, ...)
+
+				if not IsValid(wep.CW_VM) then return end
+
+				local frameTime = RealFrameTime()
+				wep.StingerReloadOffsetCurrentPos = LerpVector(
+					math.min(frameTime * 10, 1),
+					wep.StingerReloadOffsetCurrentPos or Vector(0, 0, 0),
+					wep.StingerReloadEnd and CurTime() < wep.StingerReloadEnd and wep.ReloadOffsetPos or Vector(0, 0, 0)
+				)
+				wep.StingerReloadOffsetCurrentAng = LerpAngle(
+					math.min(frameTime * 10, 1),
+					wep.StingerReloadOffsetCurrentAng or Angle(0, 0, 0),
+					wep.StingerReloadEnd and CurTime() < wep.StingerReloadEnd and wep.ReloadOffsetAng or Angle(0, 0, 0)
+				)
+
+				local pos = wep.CW_VM:GetPos()
+				local ang = wep.CW_VM:GetAngles()
+				local eyeAngles = EyeAngles()
+				local offset = wep.StingerReloadOffsetCurrentPos
+				wep.CW_VM:SetPos(pos + eyeAngles:Forward() * offset.x + eyeAngles:Right() * offset.y + eyeAngles:Up() * offset.z)
+				wep.CW_VM:SetAngles(ang + wep.StingerReloadOffsetCurrentAng)
+			end
+		end
 	end
 	
 	local old, x, y, ang

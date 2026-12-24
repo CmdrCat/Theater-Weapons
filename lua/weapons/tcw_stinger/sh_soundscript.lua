@@ -1,17 +1,15 @@
 SWEP.Sounds = {
 
 	draw = {
-		{time = 0/31, sound = "CW_FOLEY_MEDIUM"},
+		{time = 0, sound = "STINGER_DRAW"},
 	},
 	
 	reload = {
-		{time = 0.30, sound = "CGM3_ROTATE"},
-		{time = 0.66, sound = "CGM3_BREECHOPEN"},
-		{time = 0.66, sound = "CGM3_SHELLOUT"},
-		{time = 0.70, sound = "CGM3_SHELLDROP"},
-		{time = 1.13, sound = "CGM3_RAISE"},
-		{time = 1.43, sound = "CGM3_SHELLIN"},
-		{time = 1.66, sound = "CGM3_BREECHCLOSE2"},
-		{time = 2.13, sound = "CGM3_RAISE"},
+		{time = 0.066, sound = "STINGER_RAISE"},
+		{time = 0.46, sound = "STINGER_BATTERYOUT"},
+		{time = 1.66, sound = "STINGER_LOWER"},
+		{time = 2.13, sound = "STINGER_SHIFT"},
+		{time = 2.75, sound = "STINGER_ROUNDIN"},
+		{time = 3.25, sound = "STINGER_SETTLE"}
 	}
 }

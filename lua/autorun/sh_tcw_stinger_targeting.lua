@@ -9,6 +9,7 @@ local STINGER_AIR_BASES = {
 	["lvs_base_fighterplane"] = true,
 	["lvs_base_helicopter"] = true,
 }
+local STINGER_SEAT_CLASS = "prop_vehicle_prisoner_pod"
 
 -- A slightly wider acquisition cone makes nearby aircraft easier to hold in
 -- the sight, while the increased range allows useful long-distance locks.
@@ -49,7 +50,13 @@ local function GetStingerAirBase( ent )
 end
 
 local function IsStingerAirVehicle( ent )
-	return GetStingerAirBase( ent ) ~= nil
+	if GetStingerAirBase( ent ) ~= nil then return true end
+
+	return IsValid( ent ) and ent.IsGlideVehicle == true and Glide and isfunction( Glide.IsAircraft ) and Glide.IsAircraft( ent )
+end
+
+local function IsStingerLockTarget( ent )
+	return IsValid( ent ) and (ent:GetClass() == STINGER_SEAT_CLASS or IsStingerAirVehicle( ent ))
 end
 
 local function ResolveLVSVehicle( ent )
@@ -94,12 +101,38 @@ local function isFlare(ent)
 end
 
 local function ResolveStingerAirVehicle( ent )
+	if not IsValid( ent ) then return NULL end
+
 	-- LVS flares expose GetVehicle too, but aren't aircraft components.
 	if isFlare(ent) then return NULL end
 	local vehicle = ResolveLVSVehicle( ent )
 
 	if IsStingerAirVehicle( vehicle ) then return vehicle end
 	if IsStingerAirVehicle( ent ) then return ent end
+
+	local current = ent
+	for _ = 1, 8 do
+		current = current:GetParent()
+		if not IsValid( current ) then break end
+		if IsStingerAirVehicle( current ) then return current end
+	end
+
+	return NULL
+end
+
+local function ResolveStingerLockTarget( ent )
+	if not IsValid( ent ) then return NULL end
+	if ent:GetClass() == STINGER_SEAT_CLASS then return ent end
+
+	local aircraft = ResolveStingerAirVehicle( ent )
+	if IsValid( aircraft ) then return aircraft end
+
+	local current = ent
+	for _ = 1, 8 do
+		current = current:GetParent()
+		if not IsValid( current ) then break end
+		if current:GetClass() == STINGER_SEAT_CLASS then return current end
+	end
 
 	return NULL
 end
@@ -151,7 +184,7 @@ end
 local function GetStingerTrackedPosition( tracker, target )
 	local part = tracker._TheaterStingerTargetPart
 
-	if IsValid( part ) and ResolveStingerAirVehicle( part ) == target then
+	if IsValid( part ) and ResolveStingerLockTarget( part ) == target then
 		local localPoint = tracker._TheaterStingerTargetPointLocal
 
 		if isvector( localPoint ) then return part:LocalToWorld( localPoint ) end
@@ -230,11 +263,11 @@ local function canSee( self, entity, part, targetPos )
 	if not tr.Hit or tr.Entity == entity or tr.Entity == part then return true end
 	if not IsValid( tr.Entity ) then return false end
 
-	return ResolveStingerAirVehicle( tr.Entity ) == entity
+	return ResolveStingerLockTarget( tr.Entity ) == entity
 end
 
 function Targeting.Valid( self, entity )
-	if not IsValid( self.Owner ) or not IsStingerAirVehicle( entity ) then return false end
+	if not IsValid( self.Owner ) or not IsStingerLockTarget( entity ) then return false end
 	if Targeting.Countermeasures(entity) then return false end
 
 	local targetPos = GetStingerTrackedPosition( self, entity )
@@ -254,10 +287,28 @@ local function aircraft()
 	if now >= refreshAt then
 		refreshAt = now + 3
 		vehicles = {}
+		local seen = {}
+		local function addVehicle( ent )
+			if IsStingerLockTarget( ent ) and not seen[ent] then
+				seen[ent] = true
+				vehicles[#vehicles + 1] = ent
+			end
+		end
+
 		if LVS and isfunction(LVS.GetVehicles) then
 			for _, ent in pairs(LVS:GetVehicles() or {}) do
-				if IsStingerAirVehicle(ent) then vehicles[#vehicles + 1] = ent end
+				addVehicle( ent )
 			end
+		end
+
+		for _, ent in ipairs( ents.GetAll() ) do
+			if ent.IsGlideVehicle then
+				addVehicle( ent )
+			end
+		end
+
+		for _, seat in ipairs( ents.FindByClass( STINGER_SEAT_CLASS ) ) do
+			addVehicle( seat )
 		end
 	end
 	return vehicles
@@ -276,7 +327,7 @@ function Targeting.Find( self )
 		filter = { self.Owner, self },
 		mask = MASK_SHOT,
 	} )
-	local directTarget = ResolveStingerAirVehicle( directTrace.Entity )
+	local directTarget = ResolveStingerLockTarget( directTrace.Entity)
 
 	if IsValid( directTarget ) and directTrace.Entity:GetClass() ~= "lvs_helicopter_rotor" then
 		return directTarget, directTrace.Entity, directTrace.HitPos, 0
