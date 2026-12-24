@@ -1,0 +1,689 @@
+AddCSLuaFile()
+AddCSLuaFile("sh_sounds.lua")
+AddCSLuaFile("sh_soundscript.lua")
+include("sh_sounds.lua")
+include("sh_soundscript.lua")
+		
+if CLIENT then
+	SWEP.DrawCrosshair = false
+	SWEP.PrintName = "FIM-92 Stinger"
+	SWEP.CSMuzzleFlashes = true
+	SWEP.UseHands = true
+	
+	SWEP.ZoomTextures = {{tex = surface.GetTextureID("zeron/reticles/stisaac_reticle"), offset = {0, 1}}}
+	SWEP.SelectIcon = surface.GetTextureID("vgui/cgm3")
+	SWEP.CrosshairParts = {left = true, right = true, upper = false, lower = true}
+
+	SWEP.MuzzleEffect = "muzzleflash_ak47"
+	SWEP.PosBasedMuz = false
+	SWEP.SnapToGrip = true
+	SWEP.SightWithRail = true
+	
+	SWEP.Shell = ""
+	SWEP.ShellScale = .5
+	SWEP.ShellDelay = 0
+	SWEP.ShellOffsetMul = 1
+	SWEP.ShellPosOffset = {x = 0, y = 0, z = 0}
+	SWEP.ForeGripOffsetCycle_Draw = 0
+	SWEP.ForeGripOffsetCycle_Reload = 0.8
+	SWEP.ForeGripOffsetCycle_Reload_Empty = 0.75
+
+	SWEP.IronsightPos = Vector(0, 0, 0)
+	SWEP.IronsightAng = Vector(0, 0, 0)
+	
+	--SWEP.IronsightPos = Vector(-2.4, -6, -2.77)
+	--SWEP.IronsightAng = Vector(0, 0, 0)
+	
+	SWEP.SprintPos = Vector(0, 0, 1)
+	SWEP.SprintAng = Vector(-20, 0, 0)
+
+	SWEP.ViewModelOffsetPos = Vector(0, 0, 0)
+	SWEP.ViewModelOffsetAng = Angle(18, 0, 5)
+	
+	SWEP.AlternativePos = Vector(-1.2, 0.5, -0.2)
+	SWEP.AlternativeAng = Vector(0, -.2, -2)
+	
+	SWEP.SwimPos = Vector(-2.3158, -1, -6)
+	SWEP.SwimAng = Vector(-45.5789, 0, 11.3684)
+	
+	SWEP.PronePos = Vector(0, 0, -3.1579)
+	SWEP.ProneAng = Vector(-2, 22.7368, -28.9474)
+	
+	SWEP.MoveType = 1
+	SWEP.ViewModelMovementScale = 1
+	SWEP.DisableSprintViewSimulation = false
+	
+	SWEP.CustomizationMenuScale = 0.019
+
+	SWEP.MaterialIndexPrimary = {0, 1}
+	
+	SWEP.AttachmentModelsVM = {
+		cigma_scope = {
+			model = "models/zeron/att_t10_vm_p18_la_stisaac_rec_scope.mdl",
+			bone = "tag_scope",
+			rel = "",
+			pos = Vector(0, 1.2, -2.33),
+			angle = Angle(0, -90, 0),
+			size = Vector(1, 1, 1)
+		}
+	}
+	
+	SWEP.zoomLevels = {
+		20, 15, 10
+	}
+	
+	SWEP.simpleTelescopicsFOVRange = {
+		45,
+		25,
+		10
+	}
+	
+	SWEP.Trivia = {text = "The integrated scope has adjustable zoom.", x = -1000, y = -1050}
+
+end
+
+SWEP.MuzzleVelocity = 820
+
+SWEP.LuaViewmodelRecoil = true
+SWEP.LuaViewmodelRecoilOverride = true
+SWEP.FullAimViewmodelRecoil = false
+SWEP.CanRestOnObjects = true
+
+SWEP.CustomizePos = Vector(-1, 0, 5)
+SWEP.CustomizeAng = Vector(-25, 0, 0)
+
+SWEP.Attachments = {
+
+	[1] = {header = "Skins", offset = {-1000, -950}, atts = {"md_skinburger", "md_skincheckered", "md_skindonut", "md_skinmicrochip", "md_skinmosaic", "md_skinnoir","md_skinrunes", "md_skinyellowjacket"}}
+	
+	}
+
+SWEP.Animations = {
+	fire = "fire",
+	fire_aim = "fire_aim",
+	reload = "reload",
+	idle = "idle",
+	draw = "draw",
+	holster = "holster"
+}
+
+SWEP.SpeedDec = 60
+
+SWEP.Slot = 4
+SWEP.SlotPos = 0
+SWEP.NormalHoldType = "rpg"
+SWEP.RunHoldType = "passive"
+SWEP.FireModes = {"single", "safe"}
+SWEP.Base = "cw_base"
+SWEP.Category = "TCW - Other"
+
+SWEP.Author			= "speedonerd"
+SWEP.Contact		= ""
+SWEP.Purpose		= ""
+SWEP.Instructions	= ""
+SWEP.NearWallEnabled = true
+
+SWEP.ViewModelFOV	= 65
+SWEP.AimViewModelFOV = 65
+SWEP.ViewModelFlip	= false
+SWEP.ViewModel		= "models/zeron/v_stisaac.mdl"
+SWEP.WorldModel		= "models/zeron/w_stisaac.mdl"
+
+SWEP.Spawnable			= true
+SWEP.AdminSpawnable		= true
+SWEP.ReloadViewBobEnabled = false
+SWEP.RVBPitchMod = 1.5
+SWEP.RVBYawMod = 1.5
+SWEP.RVBRollMod = 1
+
+SWEP.Primary.ClipSize		= 1
+SWEP.Primary.DefaultClip	= 3
+SWEP.Primary.Automatic		= false
+SWEP.Chamberable			= false
+
+SWEP.Primary.Ammo			= "RPG_Round"
+
+SWEP.FireMoveMod = 0
+SWEP.FireDelay = 60/800
+SWEP.FireSound = "CIGMA_FIRE"
+SWEP.FireSoundSuppressed = "CIGMA_FIRE"
+SWEP.Recoil = 0.025
+SWEP.FOVPerShot = 0.15
+
+SWEP.HipSpread = 0.03
+SWEP.AimSpread = 0.002
+SWEP.VelocitySensitivity = 0.75
+SWEP.MaxSpreadInc = 0.045
+SWEP.SpreadPerShot = 0.015
+SWEP.SpreadCooldown = 0.15
+SWEP.Shots = 1
+SWEP.Damage = 250
+SWEP.DeployTime = 0.9
+SWEP.HolsterTime = 0.7
+
+SWEP.ADSFireAnim = false
+SWEP.BipodInstalled = false
+
+
+--SWEP.RecoilToSpread = 0.25
+
+SWEP.ReloadSpeed = 1
+SWEP.ReloadTime = 4.43
+SWEP.ReloadHalt = 4.43
+SWEP.ReloadTime_Empty = 4.43
+SWEP.ReloadHalt_Empty = 4.43
+SWEP.SnapToIdlePostReload = false
+
+if CLIENT then
+	function SWEP:IndividualInitialize()
+		self:setTelescopicsFOVRange(self.zoomLevels, self.simpleTelescopicsFOVRange)
+		self:setAttachmentModelState("cigma_scope", true)
+	end
+	
+	local old, x, y, ang
+	local reticle = surface.GetTextureID("zeron/reticles/stisaac_reticle")
+
+	local lens = surface.GetTextureID("cw2/gui/lense")
+	local lensMat = Material("cw2/gui/lense")
+	local cd, alpha = {}, 0.5
+	local Ini = true
+
+	-- render target var setup
+	cd.x = 0
+	cd.y = 0
+	cd.w = 512
+	cd.h = 512
+	cd.fov = 3
+	cd.drawviewmodel = false
+	cd.drawhud = false
+	cd.dopostprocess = false
+
+	function SWEP:RenderTargetFunc()
+		local complexTelescopics = self:canUseComplexTelescopics()
+		
+		-- if we don't have complex telescopics enabled, don't do anything complex, and just set the texture of the lens to a fallback 'lens' texture
+		if not complexTelescopics then
+			self.TSGlass:SetTexture("$basetexture", lensMat:GetTexture("$basetexture"))
+			return
+		end
+		
+		if self.dt.State == CW_AIMING then
+			alpha = math.Approach(alpha, 0, FrameTime() * 5)
+		else
+			alpha = math.Approach(alpha, 1, FrameTime() * 5)
+		end
+		
+		x, y = ScrW(), ScrH()
+		old = render.GetRenderTarget()
+
+		ang = self:getTelescopeAnglesNew()
+		
+		if self.ViewModelFlip then
+			ang.r = -self.BlendAng.z
+		else
+			ang.r = self.BlendAng.z
+		end
+		
+		--[[if not self.freeAimOn then
+			ang:RotateAroundAxis(ang:Right(), self.RTAlign.right)
+			ang:RotateAroundAxis(ang:Up(), self.RTAlign.up)
+			ang:RotateAroundAxis(ang:Forward(), self.RTAlign.forward)
+		end]]
+		
+		local size = self:getRenderTargetSize()
+
+		cd.w = size
+		cd.h = size
+		cd.angles = ang
+		cd.origin = self.Owner:GetShootPos()
+		
+		self:adjustTelescopicsFOV(cd)
+		
+		render.SetRenderTarget(self.ScopeRT)
+		render.SetViewPort(0, 0, size, size)
+			if alpha < 1 or Ini then
+				render.RenderView(cd)
+				Ini = false
+			end
+			
+			ang = self.Owner:EyeAngles()
+			ang.p = ang.p + self.BlendAng.x
+			ang.y = ang.y + self.BlendAng.y
+			ang.r = ang.r + self.BlendAng.z 
+			ang = -ang:Forward()
+			
+			local light = render.ComputeLighting(self.Owner:GetShootPos(), ang)
+			
+			cam.Start2D()
+				surface.SetDrawColor(255, 255, 255, 255)
+				surface.SetTexture(reticle)
+				surface.DrawTexturedRect(0, 0, size, size)
+				
+				if alpha < 1 then
+					self:drawLensShadow(size, size)
+				end
+				
+				surface.SetDrawColor(150 * light[1], 150 * light[2], 150 * light[3], 255 * alpha)
+				surface.SetTexture(lens)
+				surface.DrawTexturedRectRotated(size * 0.5, size * 0.5, size, size, 90)
+			cam.End2D()
+		render.SetViewPort(0, 0, x, y)
+		render.SetRenderTarget(old)
+		
+		if self.TSGlass then
+			self.TSGlass:SetTexture("$basetexture", self.ScopeRT)
+		end
+	end
+end
+
+function SWEP:fireAnimFunc()
+	clip = self:Clip1()
+	cycle = 0
+	rate = 1
+	anim = "safe"
+	prefix = ""
+	suffix = ""
+	
+	if self:isAiming() then
+		suffix = suffix .. "_aim"
+		cycle = self.ironFireAnimStartCycle
+	end
+	
+	self:sendWeaponAnim(prefix .. "fire" .. suffix, rate, cycle)
+end
+
+local simpleTextColor = Color(255, 210, 0, 255)
+local mod = 25
+
+function SWEP:DrawWeaponSelection(x, y, wide, tall, alpha)
+	if self.SelectIcon then
+		surface.SetTexture(self.SelectIcon)
+		
+		wide = wide - mod
+		
+		x = x + (mod / 2)
+		y = y + (mod / 4) + (wide / 8)
+		
+		surface.SetDrawColor(255, 255, 255, alpha)
+		
+		surface.DrawTexturedRect(x, y, wide, (wide / 2))
+	else
+		simpleTextColor.a = alpha
+		draw.SimpleText(self.IconLetter, self.SelectFont, x + wide / 2, y + tall * 0.2, simpleTextColor, TEXT_ALIGN_CENTER)
+	end
+end
+
+local LOCK_TARGET_KEY = "TCWStingerLockTarget"
+local LOCK_STATE_KEY = "TCWStingerLockState"
+local LOCK_DURATION = 2
+
+function SWEP:StopStingerTargetSounds()
+	if not SERVER then return end
+
+	if self.StingerTargetLockLoop then
+		self.StingerTargetLockLoop:Stop()
+		self.StingerTargetLockLoop = nil
+	end
+end
+
+function SWEP:ResetStingerLock()
+	if not SERVER then return end
+
+	self:StopStingerTargetSounds()
+	self.StingerLockTarget = nil
+	self.StingerLockStarted = nil
+	self.StingerLockFull = false
+	self.StingerNextLockSound = nil
+	if self:GetNW2Entity(LOCK_TARGET_KEY) ~= NULL then
+		self:SetNW2Entity(LOCK_TARGET_KEY, NULL)
+	end
+	if self:GetNW2Bool(LOCK_STATE_KEY, false) then
+		self:SetNW2Bool(LOCK_STATE_KEY, false)
+	end
+end
+
+function SWEP:StopStingerLockedLoop()
+	if not CLIENT then return end
+
+	self.LockedSoundGeneration = (self.LockedSoundGeneration or 0) + 1
+	self.LockedSoundLoading = false
+	if IsValid(self.LockedSoundChannel) then
+		self.LockedSoundChannel:Stop()
+	end
+	self.LockedSoundChannel = nil
+end
+
+function SWEP:UpdateStingerLockedLoop()
+	if not CLIENT then return end
+
+	local hasTarget = IsValid(self:GetNW2Entity(LOCK_TARGET_KEY))
+	local isLocked = self:GetNW2Bool(LOCK_STATE_KEY, false) and hasTarget
+	if not hasTarget then
+		self:StopStingerLockedLoop()
+		self.NextCheckSound = nil
+		return
+	end
+
+	if not isLocked then
+		self:StopStingerLockedLoop()
+		local now = CurTime()
+		if not self.NextCheckSound or now >= self.NextCheckSound then
+			surface.PlaySound("zeron/stinger/check.wav")
+			self.NextCheckSound = now + 0.55
+		end
+		return
+	end
+
+	self.NextCheckSound = nil
+	if IsValid(self.LockedSoundChannel) or self.LockedSoundLoading then return end
+
+	self.LockedSoundLoading = true
+	self.LockedSoundGeneration = (self.LockedSoundGeneration or 0) + 1
+	local generation = self.LockedSoundGeneration
+
+	sound.PlayFile("sound/zeron/stinger/locked.wav", "noplay noblock", function(channel)
+		if not IsValid(channel) then
+			if IsValid(self) and self.LockedSoundGeneration == generation then
+				self.LockedSoundLoading = false
+			end
+			return
+		end
+
+		if not IsValid(self) or self.LockedSoundGeneration ~= generation or not self:GetNW2Bool(LOCK_STATE_KEY, false) then
+			channel:Stop()
+			return
+		end
+
+		self.LockedSoundLoading = false
+		self.LockedSoundChannel = channel
+		channel:EnableLooping(true)
+		channel:SetVolume(0.8)
+		channel:Play()
+	end)
+end
+
+function SWEP:UpdateStingerLock()
+	if not SERVER then return end
+
+	local owner = self:GetOwner()
+	if not IsValid(owner) or self:Clip1() <= 0 or not self:isAiming() or not owner:KeyDown(IN_ATTACK2) then
+		self:ResetStingerLock()
+		return
+	end
+
+	local targeting = TCWStingerTargeting
+	if not targeting then
+		self:ResetStingerLock()
+		return
+	end
+
+	local aimOrigin = owner:GetShootPos()
+	local aimDirection = owner:GetAimVector()
+	local target = targeting.FindAimFlareInHull(owner)
+	if not IsValid(target) then
+		target = targeting.FindAimTarget(owner)
+	end
+
+	if not IsValid(target) then
+		self:ResetStingerLock()
+		return
+	end
+
+	local now = CurTime()
+	if target ~= self.StingerLockTarget then
+		self:StopStingerTargetSounds()
+		self.StingerLockTarget = target
+		self.StingerLockStarted = now
+		self.StingerLockFull = false
+		self.StingerNextLockSound = 0
+		self:SetNW2Entity(LOCK_TARGET_KEY, target)
+		self:SetNW2Bool(LOCK_STATE_KEY, false)
+	end
+
+	if now - self.StingerLockStarted >= LOCK_DURATION then
+		if not self.StingerLockFull then
+			self.StingerLockFull = true
+			self:SetNW2Bool(LOCK_STATE_KEY, true)
+			self.StingerTargetLockLoop = CreateSound(target, "zeron/stinger/locked.wav")
+			if self.StingerTargetLockLoop then
+				self.StingerTargetLockLoop:SetSoundLevel(65)
+				self.StingerTargetLockLoop:PlayEx(0.8, 100)
+			end
+		end
+	elseif now >= self.StingerNextLockSound then
+		target:EmitSound("zeron/stinger/check.wav", 65, 100, 0.8, CHAN_ITEM)
+		self.StingerNextLockSound = now + 0.55
+	end
+end
+
+function SWEP:PrimaryAttack()
+	local lockedTarget = self:GetNW2Entity(LOCK_TARGET_KEY)
+	if not self:isAiming() or not self:GetNW2Bool(LOCK_STATE_KEY, false) or not IsValid(lockedTarget) then
+		return
+	end
+
+	if not self:canFireWeapon(1) then
+			return
+	end
+	
+	--if self.Owner:KeyDown(IN_USE) then
+		--self.Owner:EmitSound( "weapons/doipack/shared/snackbar1.wav", 75, math.random (75,125) )
+		--self.Weapon:SetNextPrimaryFire( CurTime() + 1.45 )
+		--local TauntSounds = {
+		--"weapons/doipack/shared/snackbar1.wav",
+		--"weapons/doipack/shared/snackbar2.wav",
+		--"weapons/doipack/shared/snackbar3.wav",
+		--"weapons/doipack/shared/snackbar4.wav"}
+		--local random = math.random(1, #TauntSounds)  
+		--self.Owner:EmitSound(TauntSounds[random]) 
+		--if (!SERVER) then return end
+		--	return
+	--end
+
+	if not self:canFireWeapon(2) then
+		return
+	end
+	
+	if self.dt.Safe then
+		self:CycleFiremodes()
+		return
+	end
+	
+	if not self:canFireWeapon(3) then
+		return
+	end
+	
+	mag = self:Clip1()
+	CT = CurTime()
+	
+	if mag == 0 then
+		self:EmitSound("CW_EMPTY", 100, 100)
+		self:SetNextPrimaryFire(CT + 0.25)
+		return
+	end
+	
+	if self.BurstAmount and self.BurstAmount > 0 then
+		if self.dt.Shots >= self.BurstAmount then
+			return
+		end
+		
+		self.dt.Shots = self.dt.Shots + 1
+	end
+	
+	self.Owner:SetAnimation(PLAYER_ATTACK1)
+	
+	if IsFirstTimePredicted() then
+		local muzzleData = EffectData()
+		muzzleData:SetEntity(self)
+		util.Effect("cw_muzzleflash", muzzleData)
+
+		if self.dt.Suppressed then
+			self:EmitSound(self.FireSoundSuppressed, 105, 100)
+		else
+			self:EmitSound(self.FireSound, 105, 100)
+		end
+		
+		if self.fireAnimFunc then
+			self:fireAnimFunc()
+		else
+			if self.dt.State == CW_AIMING then
+				if self.ADSFireAnim then
+					self:playFireAnim()
+				end
+			else
+				self:playFireAnim()
+			end
+		end
+	end
+	
+			-- apply a global delay after shooting, if there is one
+
+	if SERVER then
+		local owner = self:GetOwner()
+		local eyeAngles = owner:EyeAngles()
+		local forward = owner:GetAimVector()
+		local launchPos = owner:GetShootPos() + forward * 35 + eyeAngles:Right() * 0.5 - eyeAngles:Up() * 2.5
+		local missile = ents.Create("tcw_stinger_missile")
+
+		if IsValid(missile) then
+			missile:SetPos(launchPos)
+			missile:SetAngles(forward:Angle())
+			missile:SetOwner(owner)
+			missile:SetLauncher(self)
+			missile:SetLockTarget(lockedTarget)
+			missile:Spawn()
+			missile:Activate()
+		end
+
+		self:ResetStingerLock()
+	end
+	
+	self:delayEverything(.65)
+	self:setGlobalDelay(.65)
+	
+	self.Owner:ViewPunch(Angle(-2, 0, 1))
+	
+	
+	self:SetClip1(0)
+	
+end
+
+function SWEP:IndividualThink()
+	self.EffectiveRange = 145 * 39.37
+	self.DamageFallOff = .45
+
+	self.CrosshairParts = {left = true, right = true, upper = false, lower = true}
+	self:UpdateStingerLock()
+	self:UpdateStingerLockedLoop()
+end
+
+function SWEP:OnRemove()
+	self:StopStingerLockedLoop()
+end
+
+function SWEP:Holster(wep)
+	if CLIENT then
+		self:StopStingerLockedLoop()
+	end
+
+	-- can't switch if neither the weapon we want to switch to or the wep we're trying to switch to are not valid
+	if not IsValid(wep) and not IsValid(self.SwitchWep) then
+		self.SwitchWep = nil
+		return false
+	end
+	
+	local CT = CurTime()
+	
+	-- can't holster if we have a global delay on the weapon
+	if CT < self.GlobalDelay or CT < self.HolsterWait then
+		self.dt.HolsterDelay = CurTime() + self.HolsterTime
+		self.dt.State = CW_HOLSTER_START
+		self.dt.HolsterDelay = 0
+	end
+	
+	if self.dt.HolsterDelay ~= 0 and CT < self.dt.HolsterDelay then
+		return false
+	end
+	
+	-- can't holster if there are sequenced actions
+	if #self._activeSequences > 0 then
+		return false
+	end
+	
+	if self.ReloadDelay then
+		self.dt.HolsterDelay = CurTime() + self.HolsterTime
+		self.dt.State = CW_HOLSTER_START
+		self.dt.HolsterDelay = 0
+	end
+	
+	if self.dt.State ~= CW_HOLSTER_START then
+		self.dt.HolsterDelay = CurTime() + self.HolsterTime
+	end
+	
+	self.dt.State = CW_HOLSTER_START
+	
+	-- if holster sequence is over, let us select the desired weapon
+	if self.SwitchWep and self.dt.State == CW_HOLSTER_START and CurTime() > self.dt.HolsterDelay then
+		self.dt.State = CW_IDLE
+		self.dt.HolsterDelay = 0
+		
+		return true
+	end
+	
+	-- if it isn't, make preparations for it
+	self.ShotgunReloadState = 0
+	self.ReloadDelay = nil
+	
+	if self:filterPrediction() then
+		if self.holsterSound then -- quick'n'dirty prediction fix
+			self:EmitSound("CW_HOLSTER", 70, 100)
+			self.holsterSound = false
+			
+			if IsFirstTimePredicted() then
+				if self.holsterAnimFunc then
+					self:holsterAnimFunc()
+				else
+					if self.Animations.holster then
+						self:sendWeaponAnim("holster")
+					end
+				end
+			end
+		end
+	end
+	
+	self.SwitchWep = wep
+	self.SuppressTime = nil
+	
+	if self.dt.M203Active then
+		if SERVER and SP then
+			SendUserMessage("CW20_M203OFF", self.Owner)
+		end
+		
+		if CLIENT then
+			self:resetM203Anim()
+		end
+	end
+
+	self.dt.M203Active = false
+end
+
+local simpleTextColor = Color(255, 210, 0, 255)
+local mod = 25
+
+function SWEP:DrawWeaponSelection(x, y, wide, tall, alpha)
+	if self.SelectIcon then
+		surface.SetTexture(self.SelectIcon)
+		
+		wide = wide - mod
+		
+		x = x + (mod / 2)
+		y = y + (mod / 4) + (wide / 8)
+		
+		surface.SetDrawColor(255, 255, 255, alpha)
+		
+		surface.DrawTexturedRect(x, y, wide, (wide / 2))
+	else
+		simpleTextColor.a = alpha
+		draw.SimpleText(self.IconLetter, self.SelectFont, x + wide / 2, y + tall * 0.2, simpleTextColor, TEXT_ALIGN_CENTER)
+	end
+end
