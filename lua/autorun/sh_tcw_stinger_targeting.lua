@@ -55,8 +55,34 @@ local function IsStingerAirVehicle( ent )
 	return IsValid( ent ) and ent.IsGlideVehicle == true and Glide and isfunction( Glide.IsAircraft ) and Glide.IsAircraft( ent )
 end
 
+local function GetStingerGlideVehicle( ent )
+	local current = ent
+
+	for _ = 1, 8 do
+		if not IsValid( current ) then return NULL end
+		if current.IsGlideVehicle == true then return current end
+
+		if current:GetClass() == STINGER_SEAT_CLASS then
+			local owner = current:GetOwner()
+			if IsValid( owner ) and owner.IsGlideVehicle == true then return owner end
+		end
+
+		current = current:GetParent()
+	end
+
+	return NULL
+end
+
 local function IsStingerLockTarget( ent )
-	return IsValid( ent ) and (ent:GetClass() == STINGER_SEAT_CLASS or IsStingerAirVehicle( ent ))
+	if not IsValid( ent ) then return false end
+
+	if ent:GetClass() == STINGER_SEAT_CLASS then
+		local glideVehicle = GetStingerGlideVehicle( ent )
+		if IsValid( glideVehicle ) then return IsStingerAirVehicle( glideVehicle ) end
+		return true
+	end
+
+	return IsStingerAirVehicle( ent )
 end
 
 local function ResolveLVSVehicle( ent )
@@ -122,7 +148,9 @@ end
 
 local function ResolveStingerLockTarget( ent )
 	if not IsValid( ent ) then return NULL end
-	if ent:GetClass() == STINGER_SEAT_CLASS then return ent end
+	if ent:GetClass() == STINGER_SEAT_CLASS then
+		return IsStingerLockTarget( ent ) and ent or NULL
+	end
 
 	local aircraft = ResolveStingerAirVehicle( ent )
 	if IsValid( aircraft ) then return aircraft end
@@ -131,7 +159,9 @@ local function ResolveStingerLockTarget( ent )
 	for _ = 1, 8 do
 		current = current:GetParent()
 		if not IsValid( current ) then break end
-		if current:GetClass() == STINGER_SEAT_CLASS then return current end
+		if current:GetClass() == STINGER_SEAT_CLASS then
+			return IsStingerLockTarget( current ) and current or NULL
+		end
 	end
 
 	return NULL
@@ -157,15 +187,13 @@ local function activeFlares(now)
 end
 
 function Targeting.Countermeasures(aircraft)
-	local now = CurTime()
 	local blocked = isfunction(aircraft.GetMissileNoTarget) and aircraft:GetMissileNoTarget()
 	local last = aircraft._LastMissileFlare
-	-- Match the one-second protection window used by LVS:CreateFlares.
-	if IsValid(last) and (blocked or now - last:GetCreationTime() <= 1) then
+	if IsValid(last) or blocked then
 		return true, last
 	end
-	for flare in pairs(activeFlares(now)) do
-		if IsValid(flare) and now - flare:GetCreationTime() <= 1 then
+	for flare in pairs(activeFlares(CurTime())) do
+		if IsValid(flare) then
 			local source = isfunction(flare.GetVehicle) and flare:GetVehicle()
 			if not IsValid(source) then source = flare:GetOwner() end
 			if not IsValid(source) then source = flare:GetParent() end

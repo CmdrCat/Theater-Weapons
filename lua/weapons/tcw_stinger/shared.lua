@@ -11,7 +11,10 @@ if CLIENT then
 	SWEP.UseHands = true
 	
 	SWEP.ZoomTextures = {{tex = surface.GetTextureID("zeron/reticles/stisaac_reticle"), offset = {0, 1}}}
-	SWEP.SelectIcon = surface.GetTextureID("vgui/cgm3")
+	SWEP.SelectIcon = surface.GetTextureID("VGUI/spawnicons/icon_stisaac")
+	SWEP.WepSelectIcon = SWEP.SelectIcon
+	SWEP.IconOverride = "vgui/entities/mg_stisaac"
+	killicon.Add("tcw_stinger", "VGUI/entities/mg_stisaac", Color(255, 0, 0, 255))
 	SWEP.CrosshairParts = {left = true, right = true, upper = false, lower = true}
 
 	SWEP.MuzzleEffect = "muzzleflash_ak47"
@@ -62,7 +65,7 @@ if CLIENT then
 			model = "models/zeron/att_t10_vm_p18_la_stisaac_rec_scope.mdl",
 			bone = "tag_scope",
 			rel = "",
-			pos = Vector(0, 1.2, -2.33),
+			pos = Vector(-0.1, 1.2, -2.33),
 			angle = Angle(0, -90, 0),
 			size = Vector(1, 1, 1)
 		}

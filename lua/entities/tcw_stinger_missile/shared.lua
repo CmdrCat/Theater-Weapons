@@ -7,7 +7,7 @@ ENT.PrintName = "FIM-92 Stinger Missile"
 ENT.Spawnable = false
 ENT.AdminOnly = false
 
-ENT.BlastDamage = 1000
+ENT.BlastDamage = 2500
 ENT.ImpactDamage = 200
 ENT.ImpactForce = 12000
 ENT.BlastRadius = 8 * 39.37
