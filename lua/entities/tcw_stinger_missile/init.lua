@@ -4,13 +4,6 @@ include("shared.lua")
 
 local MISSILE_BOUNDS = Vector(3, 3, 3)
 
-local function isCountermeasure(ent)
-	if not IsValid(ent) then return false end
-
-	local class = ent:GetClass()
-	return ent.lvsFlare == true or ent.IsCountermeasure == true or class == "lvs_missile_countermeasure" or class == "glide_flare"
-end
-
 function ENT:Initialize()
 	self:SetModel("models/zeron/projectile_stisaac.mdl")
 	self:SetMoveType(MOVETYPE_NONE)
@@ -31,13 +24,10 @@ function ENT:SetLauncher(launcher)
 	self.Launcher = launcher
 end
 
-function ENT:SetLockTarget(target)
+function ENT:SetLockTarget(target, weapon)
 	self.LockTarget = target
-	if isCountermeasure(target) then
-		self.FlareTarget = target
-		self.FlareTargetLocked = true
-		self.FlareTargetPosition = target:WorldSpaceCenter()
-	end
+	self._TheaterStingerTargetPart = weapon._TheaterStingerTargetPart
+	self._TheaterStingerTargetPointLocal = weapon._TheaterStingerTargetPointLocal
 end
 
 function ENT:Detonate(position)
@@ -76,32 +66,36 @@ function ENT:Think()
 	local position = self:GetPos()
 	local targetPosition
 	local targeting = TCWStingerTargeting
-	if not self.FlareTargetLocked and targeting then
-		local flare = targeting.FindMissileFlare(position)
-		if IsValid(flare) then
+	local aircraft = self.LockTarget
+	if IsValid(aircraft) and isfunction(aircraft.GetMissileNoTarget) and aircraft:GetMissileNoTarget() then
+		local flare = aircraft._LastMissileFlare
+		if IsValid(flare) and (not UF or not isfunction(UF.IsFlareDecoyCandidate)
+			or UF:IsFlareDecoyCandidate(self, aircraft, flare)) then
 			self.FlareTarget = flare
-			self.FlareTargetLocked = true
 		end
+		self.LockTarget = nil
+		aircraft = nil
 	end
 
-	if self.FlareTargetLocked then
-		if IsValid(self.FlareTarget) then
-			self.FlareTargetPosition = self.FlareTarget:WorldSpaceCenter()
-		end
-		targetPosition = self.FlareTargetPosition
-	elseif IsValid(self.LockTarget) then
-		targetPosition = self.LockTarget:WorldSpaceCenter()
-	end
-
-	if targetPosition and self.Travelled >= self.ArmingDistance and position:DistToSqr(targetPosition) <= self.ProximityRadius * self.ProximityRadius then
-		self:Detonate(targetPosition)
-		return
+	local decoy = IsValid(self.FlareTarget)
+	if decoy then
+		targetPosition = self.FlareTarget:WorldSpaceCenter()
+	elseif IsValid(aircraft) then
+		targetPosition = targeting.TrackedPosition(self, aircraft)
 	end
 
 	if targetPosition then
+		local distance = position:Distance(targetPosition)
+		if self.Travelled >= self.ArmingDistance and distance <= (decoy and 128 or self.ProximityRadius) then
+			self:Detonate(targetPosition)
+			return
+		end
+		if not decoy then
+			targetPosition = targeting.Lead(self, aircraft, targetPosition, distance)
+		end
 		local desiredAngles = (targetPosition - position):Angle()
 		local currentAngles = self.Direction:Angle()
-		local turnStep = self.TurnRate * deltaTime
+		local turnStep = self.TurnRate * deltaTime * (decoy and 0.55 or 1)
 		currentAngles.p = math.ApproachAngle(currentAngles.p, desiredAngles.p, turnStep)
 		currentAngles.y = math.ApproachAngle(currentAngles.y, desiredAngles.y, turnStep)
 		self.Direction = currentAngles:Forward()

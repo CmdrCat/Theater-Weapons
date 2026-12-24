@@ -1,0 +1,6 @@
+"UnlitGeneric"
+{
+    "$basetexture" "cw2/gui/lense"
+    "$model" "1"
+    "$nocull" "1"
+}

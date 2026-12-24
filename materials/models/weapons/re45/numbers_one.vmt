@@ -1,0 +1,15 @@
+"UnlitGeneric"
+{
+	"$basetexture" "ammocounter/plate_re45/numbers_plate2"
+	"$additive" "1"
+	"$decal" "1"
+//     "$color2" "0.9 1 1"
+	Proxies // proxies are listed inside this block
+	{
+		CW_SP_Ammo
+		{
+			resultVar 1
+			prefixstring "ammocounter/plate_re45/numbers_plate"
+		}
+	}
+}

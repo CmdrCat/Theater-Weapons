@@ -315,7 +315,6 @@ end
 
 local LOCK_TARGET_KEY = "TCWStingerLockTarget"
 local LOCK_STATE_KEY = "TCWStingerLockState"
-local LOCK_DURATION = 2
 
 function SWEP:StopStingerTargetSounds()
 	if not SERVER then return end
@@ -331,6 +330,9 @@ function SWEP:ResetStingerLock()
 
 	self:StopStingerTargetSounds()
 	self.StingerLockTarget = nil
+	self._TheaterStingerTargetPart = nil
+	self._TheaterStingerTargetPointLocal = nil
+	self.NextStingerScan = nil
 	self.StingerLockStarted = nil
 	self.StingerLockFull = false
 	self.StingerNextLockSound = nil
@@ -417,19 +419,25 @@ function SWEP:UpdateStingerLock()
 		return
 	end
 
-	local aimOrigin = owner:GetShootPos()
-	local aimDirection = owner:GetAimVector()
-	local target = targeting.FindAimFlareInHull(owner)
-	if not IsValid(target) then
-		target = targeting.FindAimTarget(owner)
+	local now = CurTime()
+	local target = self.StingerLockTarget
+	if now >= (self.NextStingerScan or 0) then
+		self.NextStingerScan = now + 0.25
+		local aircraft, part, point = targeting.Find(self)
+		if IsValid(aircraft) and IsValid(part) and isvector(point) then
+			target = aircraft
+			self._TheaterStingerTargetPart = part
+			self._TheaterStingerTargetPointLocal = part:WorldToLocal(point)
+		else
+			target = nil
+		end
 	end
 
-	if not IsValid(target) then
-		self:ResetStingerLock()
+	if not targeting.Valid(self, target) then
+		if self.StingerLockTarget then self:ResetStingerLock() end
 		return
 	end
 
-	local now = CurTime()
 	if target ~= self.StingerLockTarget then
 		self:StopStingerTargetSounds()
 		self.StingerLockTarget = target
@@ -440,7 +448,7 @@ function SWEP:UpdateStingerLock()
 		self:SetNW2Bool(LOCK_STATE_KEY, false)
 	end
 
-	if now - self.StingerLockStarted >= LOCK_DURATION then
+	if now - self.StingerLockStarted >= targeting.LockTime then
 		if not self.StingerLockFull then
 			self.StingerLockFull = true
 			self:SetNW2Bool(LOCK_STATE_KEY, true)
@@ -457,6 +465,7 @@ function SWEP:UpdateStingerLock()
 end
 
 function SWEP:PrimaryAttack()
+	if SERVER then self:UpdateStingerLock() end
 	local lockedTarget = self:GetNW2Entity(LOCK_TARGET_KEY)
 	if not self:isAiming() or not self:GetNW2Bool(LOCK_STATE_KEY, false) or not IsValid(lockedTarget) then
 		return
@@ -547,10 +556,10 @@ function SWEP:PrimaryAttack()
 
 		if IsValid(missile) then
 			missile:SetPos(launchPos)
-			missile:SetAngles(forward:Angle())
+			missile:SetAngles((TCWStingerTargeting.TrackedPosition(self, lockedTarget) - launchPos):Angle())
 			missile:SetOwner(owner)
 			missile:SetLauncher(self)
-			missile:SetLockTarget(lockedTarget)
+			missile:SetLockTarget(lockedTarget, self)
 			missile:Spawn()
 			missile:Activate()
 		end
@@ -578,10 +587,12 @@ function SWEP:IndividualThink()
 end
 
 function SWEP:OnRemove()
+	self:ResetStingerLock()
 	self:StopStingerLockedLoop()
 end
 
 function SWEP:Holster(wep)
+	self:ResetStingerLock()
 	if CLIENT then
 		self:StopStingerLockedLoop()
 	end

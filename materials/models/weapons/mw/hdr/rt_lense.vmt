@@ -1,0 +1,6 @@
+"VertexLitGeneric"
+{
+    "$basetexture" "cw2/gui/lense"
+    "$envmap" "env_cubemap"
+    "$envmaptint" "[0.10 0.08 0.16]"
+}

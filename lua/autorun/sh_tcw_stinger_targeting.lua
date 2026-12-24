@@ -1,129 +1,270 @@
 AddCSLuaFile()
+if CLIENT then return end
 
-TCWStingerTargeting = TCWStingerTargeting or {}
+local Targeting = {}
+TCWStingerTargeting = Targeting
+Targeting.LockTime = 1.5
 
-local Targeting = TCWStingerTargeting
-local FLARE_RANGE = 30 * 39.37
-local FLARE_RANGE_SQR = FLARE_RANGE * FLARE_RANGE
-local AIM_HULL = Vector(24, 24, 24)
-local HULL_AXES = {"x", "y", "z"}
+local STINGER_AIR_BASES = {
+	["lvs_base_fighterplane"] = true,
+	["lvs_base_helicopter"] = true,
+}
 
-local function isCountermeasure(ent)
-	return IsValid(ent) and (ent.lvsFlare == true or ent.IsCountermeasure == true or ent:GetClass() == "glide_flare")
+-- A slightly wider acquisition cone makes nearby aircraft easier to hold in
+-- the sight, while the increased range allows useful long-distance locks.
+local STINGER_LOCK_CONE = 7
+local STINGER_LOCK_RANGE = 20000
+local STINGER_WWII_AIRCRAFT = {
+	["lvs_plane_p47"] = true,
+	["lvs_plane_p51"] = true,
+	["lvs_plane_spitfire"] = true,
+	["lvs_plane_stuka"] = true,
+}
+
+local function IsStingerWWIIAircraft( ent )
+	return IsValid( ent ) and STINGER_WWII_AIRCRAFT[ent:GetClass()] == true
 end
 
-function Targeting.GetFlares()
-	local flares = {}
-	local seen = {}
+local function GetStingerAirBase( ent )
+	if not IsValid( ent ) then return nil end
 
-	local function addFlare(ent)
-		if isCountermeasure(ent) and not seen[ent] then
-			seen[ent] = true
-			flares[#flares + 1] = ent
+	local className = ent:GetClass()
+	local visited = {}
+
+	for _ = 1, 16 do
+		if not isstring( className ) or className == "" or visited[className] then
+			return nil
+		end
+
+		if STINGER_AIR_BASES[className] then return className end
+
+		visited[className] = true
+
+		local stored = scripted_ents.GetStored( className )
+		local ENT = istable( stored ) and (stored.t or stored) or nil
+		className = istable( ENT ) and ENT.Base or nil
+	end
+
+	return nil
+end
+
+local function IsStingerAirVehicle( ent )
+	return GetStingerAirBase( ent ) ~= nil
+end
+
+local function ResolveLVSVehicle( ent )
+	if not IsValid( ent ) then return NULL end
+	if ent.LVS then return ent end
+
+	if isfunction( ent.lvsGetVehicle ) then
+		local vehicle = ent:lvsGetVehicle()
+
+		if IsValid( vehicle ) and vehicle.LVS then return vehicle end
+	end
+
+	for _, getterName in ipairs( { "GetVehicle", "GetBase" } ) do
+		local getter = ent[getterName]
+
+		if isfunction( getter ) then
+			local vehicle = getter( ent )
+
+			if IsValid( vehicle ) and vehicle.LVS then return vehicle end
 		end
 	end
 
-	if LVS and isfunction(LVS.GetFlares) then
-		for _, ent in ipairs(LVS:GetFlares()) do
-			addFlare(ent)
-		end
+	local current = ent
+
+	for _ = 1, 8 do
+		local parent = current:GetParent()
+
+		if not IsValid( parent ) then break end
+		if parent.LVS then return parent end
+
+		current = parent
 	end
 
-	if Glide and istable(Glide.flares) then
-		for _, ent in ipairs(Glide.flares) do
-			addFlare(ent)
-		end
-	end
-
-	return flares
+	return NULL
 end
 
-function Targeting.FindAimTarget(owner, range)
-	if not IsValid(owner) then return nil end
+local function ResolveStingerAirVehicle( ent )
+	local vehicle = ResolveLVSVehicle( ent )
 
-	local origin = owner:GetShootPos()
-	local direction = owner:GetAimVector()
-	local maxRange = range or 32768
-	local filter = {owner}
-	local activeWeapon = owner:GetActiveWeapon()
-	if IsValid(activeWeapon) then
-		filter[#filter + 1] = activeWeapon
-	end
+	if IsStingerAirVehicle( vehicle ) then return vehicle end
+	if IsStingerAirVehicle( ent ) then return ent end
 
-	local trace = util.TraceHull({
-		start = origin,
-		endpos = origin + direction * maxRange,
-		mins = -AIM_HULL,
-		maxs = AIM_HULL,
-		filter = filter,
-		mask = MASK_SOLID
-	})
-
-	local target = trace.Entity
-	if IsValid(target) and target ~= owner and not target:IsWorld() then
-		return target
-	end
+	return NULL
 end
 
-function Targeting.FindAimFlareInHull(owner, range)
-	if not IsValid(owner) then return nil end
+local function GetStingerTrackedPosition( tracker, target )
+	local part = tracker._TheaterStingerTargetPart
 
-	local origin = owner:GetShootPos()
-	local direction = owner:GetAimVector()
-	local maxRange = range or 32768
-	local closestFlare
-	local closestEntry = math.huge
+	if IsValid( part ) and ResolveStingerAirVehicle( part ) == target then
+		local localPoint = tracker._TheaterStingerTargetPointLocal
 
-	for _, flare in ipairs(Targeting.GetFlares()) do
-		local flarePos = flare:WorldSpaceCenter()
-		local relative = flarePos - origin
-		local entry = 0
-		local exit = maxRange
-		local intersectsHull = true
+		if isvector( localPoint ) then return part:LocalToWorld( localPoint ) end
 
-		for _, axis in ipairs(HULL_AXES) do
-			local axisDirection = direction[axis]
-			local axisOffset = relative[axis]
-			local extent = AIM_HULL[axis]
+		return part:WorldSpaceCenter()
+	end
 
-			if math.abs(axisDirection) < 0.000001 then
-				if math.abs(axisOffset) > extent then
-					intersectsHull = false
-					break
-				end
-			else
-				local near = (axisOffset - extent) / axisDirection
-				local far = (axisOffset + extent) / axisDirection
-				if near > far then near, far = far, near end
-				entry = math.max(entry, near)
-				exit = math.min(exit, far)
-				if entry > exit then
-					intersectsHull = false
-					break
+	local targetPos = target:LocalToWorld( target:OBBCenter() )
+
+	if isfunction( target.GetMissileOffset ) then
+		local missileOffset = target:GetMissileOffset()
+
+		if isvector( missileOffset ) then targetPos = target:LocalToWorld( missileOffset ) end
+	end
+
+	return targetPos
+end
+
+
+local function CollectStingerAircraftParts( target )
+	local parts = { target }
+	local seen = { [target] = true }
+	local queue = { target }
+	local cursor = 1
+
+	while cursor <= #queue and #parts < 48 do
+		local parent = queue[cursor]
+		cursor = cursor + 1
+
+		for _, child in ipairs( parent:GetChildren() ) do
+			if not seen[child] then
+				seen[child] = true
+				queue[#queue + 1] = child
+
+				if ResolveStingerAirVehicle( child ) == target and child:GetClass() ~= "lvs_helicopter_rotor" then
+					parts[#parts + 1] = child
 				end
 			end
 		end
-
-		if intersectsHull and exit >= 0 and entry < closestEntry then
-			closestFlare = flare
-			closestEntry = math.max(entry, 0)
-		end
 	end
 
-	return closestFlare
+	return parts
 end
 
-function Targeting.FindMissileFlare(missilePos)
-	local closestFlare
-	local closestDistanceSqr = FLARE_RANGE_SQR
+local function GetStingerComponentLockPoint( part, root, startPos, forward )
+	if part == root then return root:LocalToWorld( root:OBBCenter() ) end
 
-	for _, flare in ipairs(Targeting.GetFlares()) do
-		local distanceSqr = flare:WorldSpaceCenter():DistToSqr(missilePos)
-		if distanceSqr <= closestDistanceSqr then
-			closestFlare = flare
-			closestDistanceSqr = distanceSqr
+	-- Rotor helpers are large invisible discs, not valid Stinger lock points.
+	if part:GetClass() == "lvs_helicopter_rotor" then return nil end
+
+	local center = part:WorldSpaceCenter()
+	local alongRay = (center - startPos):Dot( forward )
+
+	if alongRay <= 0 or alongRay > STINGER_LOCK_RANGE then return nil end
+
+	local nearestOnRay = startPos + forward * alongRay
+	local radius = math.max( (part:OBBMaxs() - part:OBBMins()):Length() * 0.5, 6 )
+
+	if center:DistToSqr( nearestOnRay ) > radius * radius then return nil end
+
+	return isfunction( part.NearestPoint ) and part:NearestPoint( nearestOnRay ) or center
+end
+
+Targeting.TrackedPosition = GetStingerTrackedPosition
+
+local function canSee( self, entity, part, targetPos )
+	if not IsValid( self.Owner ) or not IsValid( entity ) then return false end
+
+	local pos = isvector( targetPos ) and targetPos or entity:LocalToWorld( entity:OBBCenter() )
+
+	local tr = util.TraceLine( {
+		start = self.Owner:GetShootPos(),
+		endpos = pos,
+		filter = {self.Owner, self}, mask = MASK_SHOT } )
+
+	if not tr.Hit or tr.Entity == entity or tr.Entity == part then return true end
+	if not IsValid( tr.Entity ) then return false end
+
+	return ResolveStingerAirVehicle( tr.Entity ) == entity
+end
+
+function Targeting.Valid( self, entity )
+	if not IsValid( self.Owner ) or not IsStingerAirVehicle( entity ) then return false end
+
+	local targetPos = GetStingerTrackedPosition( self, entity )
+	local offset = targetPos - self.Owner:GetShootPos()
+	local distance = offset:Length()
+
+	if distance <= 1 or distance >= STINGER_LOCK_RANGE then return false end
+
+	local angle = math.deg( math.acos( math.Clamp( self.Owner:GetAimVector():Dot( offset:GetNormalized() ), -1, 1 ) ) )
+
+	return angle < STINGER_LOCK_CONE and canSee( self, entity, self._TheaterStingerTargetPart, targetPos )
+end
+
+local vehicles, refreshAt = {}, 0
+local function aircraft()
+	local now = CurTime()
+	if now >= refreshAt then
+		refreshAt = now + 3
+		vehicles = {}
+		if LVS and isfunction(LVS.GetVehicles) then
+			for _, ent in pairs(LVS:GetVehicles() or {}) do
+				if IsStingerAirVehicle(ent) then vehicles[#vehicles + 1] = ent end
+			end
+		end
+	end
+	return vehicles
+end
+
+function Targeting.Find( self )
+	if not IsValid( self.Owner ) then return NULL end
+
+	local startPos = self.Owner:GetShootPos()
+	local forward = self.Owner:GetAimVector()
+	local directTrace = util.TraceHull( {
+		start = startPos,
+		endpos = startPos + forward * STINGER_LOCK_RANGE,
+		mins = Vector( -4, -4, -4 ),
+		maxs = Vector( 4, 4, 4 ),
+		filter = { self.Owner, self },
+		mask = MASK_SHOT,
+	} )
+	local directTarget = ResolveStingerAirVehicle( directTrace.Entity )
+
+	if IsValid( directTarget ) and directTrace.Entity:GetClass() ~= "lvs_helicopter_rotor" then
+		return directTarget, directTrace.Entity, directTrace.HitPos, 0
+	end
+
+	local closestTarget = NULL
+	local closestPart = NULL
+	local closestPoint = nil
+	local closestDistance = math.huge
+
+	for _, target in ipairs( aircraft() ) do
+		for _, part in ipairs( IsValid(target) and CollectStingerAircraftParts(target) or {} ) do
+			local targetPos = GetStingerComponentLockPoint( part, target, startPos, forward )
+
+			if targetPos then
+				local offset = targetPos - startPos
+				local distance = offset:Length()
+
+				if distance > 1 and distance < STINGER_LOCK_RANGE then
+					local angle = math.deg( math.acos( math.Clamp( forward:Dot( offset:GetNormalized() ), -1, 1 ) ) )
+
+					if angle < STINGER_LOCK_CONE and canSee( self, target, part, targetPos ) then
+						local sightDistance = select( 1, util.DistanceToLine( startPos, startPos + forward * STINGER_LOCK_RANGE, targetPos ) )
+
+						if sightDistance < closestDistance then
+							closestTarget = target
+							closestPart = part
+							closestPoint = targetPos
+							closestDistance = sightDistance
+						end
+					end
+				end
+			end
 		end
 	end
 
-	return closestFlare
+	return closestTarget, closestPart, closestPoint, closestDistance
+end
+
+function Targeting.Lead(missile, target, point, distance)
+	local wwii = IsStingerWWIIAircraft(target)
+	local factor, cap = wwii and 0.25 or 0.45, wwii and 0.4 or 0.7
+	local time = math.min(distance / math.max(missile.Speed, 1000) * factor, cap)
+	return point + target:GetVelocity() * (time * math.Clamp(distance / 700, 0.15, 1))
 end
