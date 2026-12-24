@@ -7,7 +7,7 @@ att.isSuppressor = true
 att.statModifiers = {}
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/fullautorec")
+	att.displayIcon = surface.GetTextureID("atts/300blk")
 	att.description = {[1] = {t = "Aftermarket variant with a monolithic integrated suppressor", c = CustomizableWeaponry.textColors.VPOSITIVE},
 	[2] = {t = "Decreases damage fall off by 20%", c = CustomizableWeaponry.textColors.POSITIVE}}
 end
