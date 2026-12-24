@@ -76,8 +76,8 @@ function SWEP:fireAnimFunc()
 end
 
 -- Horizontal and vertical half angles of the tracking window.
--- Scale projected width and height equally for 25% more screen area.
-local trackScale = math.sqrt(1.25)
+-- Double both projected half-extents of the previous tracking window.
+local trackScale = math.sqrt(1.25) * 2
 SWEP.TrackYaw = math.deg(math.atan(math.tan(math.rad(15)) * trackScale))
 SWEP.TrackPitch = math.deg(math.atan(math.tan(math.rad(9)) * trackScale))
 SWEP.TrackRange = 1400

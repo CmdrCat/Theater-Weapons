@@ -103,7 +103,11 @@ function SWEP:IndividualThink()
     end
     if #self.SPTracks < self.LockSlots then
         local choices = {}
-        for _, ent in ipairs(ents.FindInCone(origin, view:Forward(), self.TrackRange, 0.93)) do
+        -- Include the window corners plus a margin for head-to-body offsets.
+        local dx = math.tan(math.rad(self.TrackYaw))
+        local dy = math.tan(math.rad(self.TrackPitch))
+        local cone = math.cos(math.atan(math.sqrt(dx*dx + dy*dy)) + math.rad(2))
+        for _, ent in ipairs(ents.FindInCone(origin, view:Forward(), self.TrackRange, cone)) do
             if not kept[ent] then
                 local weight, rate, point = score(self, owner, ent, origin, view)
                 if weight then choices[#choices+1] = {ent = ent, weight = weight, rate = rate, point = point} end

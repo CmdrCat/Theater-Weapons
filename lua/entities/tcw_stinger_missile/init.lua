@@ -67,14 +67,19 @@ function ENT:Think()
 	local targetPosition
 	local targeting = TCWStingerTargeting
 	local aircraft = self.LockTarget
-	if IsValid(aircraft) and isfunction(aircraft.GetMissileNoTarget) and aircraft:GetMissileNoTarget() then
-		local flare = aircraft._LastMissileFlare
-		if IsValid(flare) and (not UF or not isfunction(UF.IsFlareDecoyCandidate)
-			or UF:IsFlareDecoyCandidate(self, aircraft, flare)) then
-			self.FlareTarget = flare
+	if IsValid(aircraft) then
+		local blocked, flare = targeting.Countermeasures(aircraft)
+		if blocked then
+			if IsValid(flare) and (not UF or not isfunction(UF.IsFlareDecoyCandidate)
+				or UF:IsFlareDecoyCandidate(self, aircraft, flare)) then
+				self.FlareTarget = flare
+			end
+			-- Do not resume guidance on the aircraft when the flare burns out.
+			self.LockTarget = nil
+			self._TheaterStingerTargetPart = nil
+			self._TheaterStingerTargetPointLocal = nil
+			aircraft = nil
 		end
-		self.LockTarget = nil
-		aircraft = nil
 	end
 
 	local decoy = IsValid(self.FlareTarget)

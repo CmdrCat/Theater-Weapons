@@ -86,13 +86,66 @@ local function ResolveLVSVehicle( ent )
 	return NULL
 end
 
+local function isFlare(ent)
+	if not IsValid(ent) then return false end
+	local class = ent:GetClass()
+	return ent.lvsFlare or ent.IsCountermeasure == true or class == "unity_flare"
+		or class == "lvs_missile_countermeasure" or class == "glide_flare"
+end
+
 local function ResolveStingerAirVehicle( ent )
+	-- LVS flares expose GetVehicle too, but aren't aircraft components.
+	if isFlare(ent) then return NULL end
 	local vehicle = ResolveLVSVehicle( ent )
 
 	if IsStingerAirVehicle( vehicle ) then return vehicle end
 	if IsStingerAirVehicle( ent ) then return ent end
 
 	return NULL
+end
+
+-- Share flare lookups across launchers and missiles. Some aircraft spawn
+-- countermeasures without setting the native LVS no-target timer.
+local flares, nextScan = {}, 0
+local function activeFlares(now)
+	if now < nextScan then return flares end
+	nextScan = now + 0.05
+	flares = {}
+	local function collect(list)
+		for _, flare in pairs(list or {}) do
+			if IsValid(flare) then flares[flare] = true end
+		end
+	end
+	if LVS and isfunction(LVS.GetFlares) then collect(LVS:GetFlares()) end
+	collect(ents.FindByClass("unity_flare"))
+	collect(ents.FindByClass("lvs_missile_countermeasure"))
+	if Glide then collect(Glide.flares) end
+	return flares
+end
+
+function Targeting.Countermeasures(aircraft)
+	local now = CurTime()
+	local blocked = isfunction(aircraft.GetMissileNoTarget) and aircraft:GetMissileNoTarget()
+	local last = aircraft._LastMissileFlare
+	-- Match the one-second protection window used by LVS:CreateFlares.
+	if IsValid(last) and (blocked or now - last:GetCreationTime() <= 1) then
+		return true, last
+	end
+	for flare in pairs(activeFlares(now)) do
+		if IsValid(flare) and now - flare:GetCreationTime() <= 1 then
+			local source = isfunction(flare.GetVehicle) and flare:GetVehicle()
+			if not IsValid(source) then source = flare:GetOwner() end
+			if not IsValid(source) then source = flare:GetParent() end
+			if source == aircraft or ResolveLVSVehicle(source) == aircraft then
+				return true, flare
+			end
+			-- Unowned custom flares must be close to the dispensing aircraft.
+			if not IsValid(source) and flare:WorldSpaceCenter():DistToSqr(aircraft:WorldSpaceCenter()) <= 300 * 300 then
+				return true, flare
+			end
+		end
+	end
+	return blocked
 end
 
 local function GetStingerTrackedPosition( tracker, target )
@@ -182,6 +235,7 @@ end
 
 function Targeting.Valid( self, entity )
 	if not IsValid( self.Owner ) or not IsStingerAirVehicle( entity ) then return false end
+	if Targeting.Countermeasures(entity) then return false end
 
 	local targetPos = GetStingerTrackedPosition( self, entity )
 	local offset = targetPos - self.Owner:GetShootPos()
