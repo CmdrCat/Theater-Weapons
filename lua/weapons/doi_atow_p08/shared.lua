@@ -109,6 +109,12 @@ SWEP.Attachments = {
 [4] = {header = "Technique", offset = {750, -350}, atts = {"cw_akimbo", "doi_atow_kalashniluger"}},
 ["+reload"] = {header = "Ammo", offset = {-175,80}, atts = {"am_magnum", "am_matchgrade", "am_atow_lowvel", "am_atow_heavy", "am_atow_ap"}}}
 
+SWEP.AttachmentExclusions = {
+	["doi_atow_c96goldfinish"] = {"doi_atow_kalashniluger"},
+	["doi_atow_lugerlongbarrel"] = {"doi_atow_kalashniluger"},
+	["doi_atow_unisuppressor"] = {"doi_atow_kalashniluger"}
+}
+
 SWEP.Animations = {fire = {"base_fire","base_fire3"},
 	fire_aim = {"iron_fire_2","iron_fire_3"},
 	fire_last = {"base_firelast"},

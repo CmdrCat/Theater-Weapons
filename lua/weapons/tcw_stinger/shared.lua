@@ -3,6 +3,9 @@ AddCSLuaFile("sh_sounds.lua")
 AddCSLuaFile("sh_soundscript.lua")
 include("sh_sounds.lua")
 include("sh_soundscript.lua")
+
+CustomizableWeaponry.firemodes:registerFiremode("tcw_stinger_freefire", "FREE-FIRE", false, 0, 0)
+CustomizableWeaponry.firemodes:registerFiremode("tcw_stinger_lockon", "LOCK-ON", false, 0, 0)
 		
 if CLIENT then
 	SWEP.DrawCrosshair = false
@@ -16,6 +19,9 @@ if CLIENT then
 	SWEP.IconOverride = "vgui/entities/mg_stisaac"
 	killicon.Add("tcw_stinger", "VGUI/entities/mg_stisaac", Color(255, 0, 0, 255))
 	SWEP.CrosshairParts = {left = true, right = true, upper = false, lower = true}
+
+	SWEP.EffectiveRange_Orig = 970.25 * 39.37
+	SWEP.DamageFallOff_Orig = 0
 
 	SWEP.MuzzleEffect = "muzzleflash_ak47"
 	SWEP.PosBasedMuz = false
@@ -58,7 +64,8 @@ if CLIENT then
 	
 	SWEP.CustomizationMenuScale = 0.019
 
-	SWEP.MaterialIndexPrimary = {0, 1}
+	SWEP.MaterialIndexPrimary = {0}
+	SWEP.MaterialIndexSecondary = {1, 2, 3}
 	
 	SWEP.AttachmentModelsVM = {
 		cigma_scope = {
@@ -95,7 +102,7 @@ SWEP.CanRestOnObjects = true
 SWEP.CustomizePos = Vector(-1, 0, 2)
 SWEP.CustomizeAng = Vector(-25, 0, 0)
 
-SWEP.CustomizationMenuOffset = Vector(0, 0, 80) -- forward, right, up
+SWEP.CustomizationMenuOffset = Vector(-10, 5, -50) -- right, down, backwards
 
 function SWEP:drawInteractionMenu()
     local frameTime = FrameTime()
@@ -131,7 +138,8 @@ end
 
 SWEP.Attachments = {
 
-	[1] = {header = "Skins", offset = {-1000, -950}, atts = {"md_skinburger", "md_skincheckered", "md_skindonut", "md_skinmicrochip", "md_skinmosaic", "md_skinnoir","md_skinrunes", "md_skinyellowjacket"}}
+	[1] = {header = "Skins", offset = {0, -350}, atts = {"md_skinburger", "md_skincheckered", "md_skindonut", "md_skinmicrochip", "md_skinmosaic", "md_skinnoir","md_skinrunes", "md_skinyellowjacket"}},
+	[2] = {header = "Signature Attachment", offset = {0,200}, atts = {"tcw_ff15stinger"}}
 	
 	}
 
@@ -184,7 +192,7 @@ SWEP.Chamberable			= false
 SWEP.Primary.Ammo			= "RPG_Round"
 
 SWEP.FireMoveMod = 0
-SWEP.FireDelay = 60/800
+SWEP.FireDelay = 3
 SWEP.FireSound = "STINGER_FIRE"
 SWEP.Recoil = 0.025
 SWEP.FOVPerShot = 0.15
@@ -196,7 +204,7 @@ SWEP.MaxSpreadInc = 0.045
 SWEP.SpreadPerShot = 0.015
 SWEP.SpreadCooldown = 0.15
 SWEP.Shots = 1
-SWEP.Damage = 250
+SWEP.Damage = 200
 SWEP.DeployTime = 0.9
 SWEP.HolsterTime = 0.7
 
@@ -572,6 +580,12 @@ end
 function SWEP:UpdateStingerLock()
 	if not SERVER then return end
 
+	if self.ActiveAttachments and self.ActiveAttachments.tcw_ff15stinger
+		and self.FireMode == "tcw_stinger_freefire" then
+		self:ResetStingerLock()
+		return
+	end
+
 	local owner = self:GetOwner()
 	if not IsValid(owner) or self:Clip1() <= 0 or not self:isAiming() or not owner:KeyDown(IN_ATTACK2) then
 		self:ResetStingerLock()
@@ -585,10 +599,12 @@ function SWEP:UpdateStingerLock()
 	end
 
 	local now = CurTime()
+	local allowAdditionalTargets = self.ActiveAttachments and self.ActiveAttachments.tcw_ff15stinger
+		and self.FireMode == "tcw_stinger_lockon"
 	local target = self.StingerLockTarget
 	if now >= (self.NextStingerScan or 0) then
 		self.NextStingerScan = now + 0.25
-		local aircraft, part, point = targeting.Find(self)
+		local aircraft, part, point = targeting.Find(self, allowAdditionalTargets)
 		if IsValid(aircraft) and IsValid(part) and isvector(point) then
 			target = aircraft
 			self._TheaterStingerTargetPart = part
@@ -598,7 +614,7 @@ function SWEP:UpdateStingerLock()
 		end
 	end
 
-	if not targeting.Valid(self, target) then
+	if not targeting.Valid(self, target, allowAdditionalTargets) then
 		if self.StingerLockTarget then self:ResetStingerLock() end
 		return
 	end
@@ -627,8 +643,12 @@ end
 
 function SWEP:PrimaryAttack()
 	if SERVER then self:UpdateStingerLock() end
+	local hasFF15Conversion = self.ActiveAttachments and self.ActiveAttachments.tcw_ff15stinger
+	local isFreeFire = hasFF15Conversion and self.FireMode == "tcw_stinger_freefire"
+	local isReducedDamageLockOn = hasFF15Conversion and self.FireMode == "tcw_stinger_lockon"
 	local lockedTarget = self:GetNW2Entity(LOCK_TARGET_KEY)
-	if not self:isAiming() or not self:GetNW2Bool(LOCK_STATE_KEY, false) or not IsValid(lockedTarget) then
+	if (not isFreeFire and not self:isAiming())
+		or (not isFreeFire and (not self:GetNW2Bool(LOCK_STATE_KEY, false) or not IsValid(lockedTarget))) then
 		return
 	end
 
@@ -717,10 +737,26 @@ function SWEP:PrimaryAttack()
 
 		if IsValid(missile) then
 			missile:SetPos(launchPos)
-			missile:SetAngles((TCWStingerTargeting.TrackedPosition(self, lockedTarget) - launchPos):Angle())
+			if isFreeFire then
+				missile:SetAngles(forward:Angle())
+			else
+				missile:SetAngles((TCWStingerTargeting.TrackedPosition(self, lockedTarget) - launchPos):Angle())
+			end
 			missile:SetOwner(owner)
 			missile:SetLauncher(self)
-			missile:SetLockTarget(lockedTarget, self)
+			if isFreeFire then
+				missile:SetFreeFire(true)
+			end
+			if not isFreeFire then
+				missile:SetLockTarget(lockedTarget, self)
+			end
+			if isFreeFire then
+				missile.BlastDamage = 215
+				missile.BlastRadius = 9.5 * 39.37
+			elseif isReducedDamageLockOn then
+				missile.BlastDamage = 750
+				missile.BlastRadius = 9.5 * 39.37
+			end
 			missile:Spawn()
 			missile:Activate()
 		end
@@ -738,9 +774,40 @@ function SWEP:PrimaryAttack()
 	
 end
 
+function SWEP:Reload()
+	local owner = self:GetOwner()
+	if self.ActiveAttachments and self.ActiveAttachments.tcw_ff15stinger
+		and IsValid(owner) and owner:KeyDown(IN_USE) and self.dt.State ~= CW_RUNNING then
+		local now = CurTime()
+		if now < (self.FF15ModeSwitchWait or 0) then
+			return
+		end
+
+		local currentModeIndex = self.FireModes.last
+		if currentModeIndex ~= 1 and currentModeIndex ~= 2 then
+			currentModeIndex = self.FireMode == "tcw_stinger_lockon" and 2 or 1
+		end
+		local nextModeIndex = currentModeIndex == 1 and 2 or 1
+		local mode = self.FireModes[nextModeIndex]
+		self.FF15ModeSwitchWait = now + 0.3
+		self.FireModes.last = nextModeIndex
+
+		if IsFirstTimePredicted() then
+			self:SelectFiremode(mode)
+		end
+
+		self:SetNextPrimaryFire(now + 0.25)
+		self:SetNextSecondaryFire(now + 0.25)
+		self.ReloadWait = now + 0.25
+		return
+	end
+
+	return self.BaseClass.Reload(self)
+end
+
 function SWEP:IndividualThink()
-	self.EffectiveRange = 145 * 39.37
-	self.DamageFallOff = .45
+	self.EffectiveRange = 970.25 * 39.37
+	self.DamageFallOff = 0
 
 	self.CrosshairParts = {left = true, right = true, upper = false, lower = true}
 	self:UpdateStingerLock()

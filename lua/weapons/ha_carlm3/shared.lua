@@ -52,7 +52,7 @@ if CLIENT then
 	
 	SWEP.CustomizationMenuScale = 0.019
 
-	SWEP.CustomizationMenuOffset = Vector(-10, -10, 0) -- right, down, backwards
+	SWEP.CustomizationMenuOffset = Vector(-15, -12, -10) -- right, down, backwards
 
 function SWEP:drawInteractionMenu()
     local frameTime = FrameTime()
@@ -118,8 +118,8 @@ SWEP.CustomizeAng = Vector(-25, 0, 0)
 
 SWEP.Attachments = {
 
-	[1] = {header = "Skins", offset = {-1000, -950}, atts = {"md_skinburger", "md_skincheckered", "md_skindonut", "md_skinmicrochip", "md_skinmosaic", "md_skinnoir","md_skinrunes", "md_skinyellowjacket"}},
-	["+reload"] = {header = "Projectile", offset = {-1000, -600}, atts = {"ha_cgm3_heat", "ha_cgm3_uhv", "ha_cgm3_smoke", "ha_cgm3_762"}}
+	[1] = {header = "Skins", offset = {0, -350}, atts = {"md_skinburger", "md_skincheckered", "md_skindonut", "md_skinmicrochip", "md_skinmosaic", "md_skinnoir","md_skinrunes", "md_skinyellowjacket"}},
+	["+reload"] = {header = "Projectile", offset = {0, 0}, atts = {"ha_cgm3_heat", "ha_cgm3_uhv", "ha_cgm3_smoke", "ha_cgm3_762"}}
 	
 	}
 

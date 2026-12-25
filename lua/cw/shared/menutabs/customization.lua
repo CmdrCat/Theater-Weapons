@@ -65,7 +65,7 @@ if CLIENT then
 					end
 				end
 				
-				draw.ShadowText(v.keyText .. v.header .. found, hud36, x, y + 6, self.HUDColors.white, self.HUDColors.black, 2, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+				draw.ShadowText((v.keyText or emptyString) .. v.header .. found, hud36, x, y + 6, self.HUDColors.white, self.HUDColors.black, 2, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
 				
 				local curPos = 0
 			
@@ -115,8 +115,10 @@ if CLIENT then
 							
 							surface.SetDrawColor(255, 255, 255, 255 * self.CustomizeMenuAlpha)
 							
-							surface.SetTexture(foundAtt.displayIcon)
-							surface.DrawTexturedRect(baseXPos + 1, y + 50 - 1, 116, 116)
+							if foundAtt.displayIcon then
+								surface.SetTexture(foundAtt.displayIcon)
+								surface.DrawTexturedRect(baseXPos + 1, y + 50 - 1, 116, 116)
+							end
 							
 							-- draw the reticle/beam color icon
 							if foundAtt.colorType then

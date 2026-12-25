@@ -24,6 +24,10 @@ function ENT:SetLauncher(launcher)
 	self.Launcher = launcher
 end
 
+function ENT:SetFreeFire(enabled)
+	self.FreeFire = enabled == true
+end
+
 function ENT:SetLockTarget(target, weapon)
 	self.LockTarget = target
 	self._TheaterStingerTargetPart = weapon._TheaterStingerTargetPart
@@ -173,19 +177,31 @@ function ENT:Think()
 		end
 
 		self:SetPos(trace.HitPos)
+		local target = trace.Entity
+		if IsValid(target) and not target:IsWorld() then
+			local attacker = IsValid(self:GetOwner()) and self:GetOwner() or self
+			local damage = DamageInfo()
+			damage:SetDamage(self.ImpactDamage)
+			damage:SetDamageType(DMG_CRUSH)
+			damage:SetDamagePosition(trace.HitPos)
+			damage:SetDamageForce(self.Direction * self.ImpactForce)
+			damage:SetAttacker(attacker)
+			damage:SetInflictor(self)
+			target:TakeDamageInfo(damage)
+		end
+
 		if self.Travelled < self.ArmingDistance then
-			local target = trace.Entity
-			if IsValid(target) and not target:IsWorld() then
-				local attacker = IsValid(self:GetOwner()) and self:GetOwner() or self
-				local damage = DamageInfo()
-				damage:SetDamage(self.ImpactDamage)
-				damage:SetDamageType(DMG_CRUSH)
-				damage:SetDamagePosition(trace.HitPos)
-				damage:SetDamageForce(self.Direction * self.ImpactForce)
-				damage:SetAttacker(attacker)
-				damage:SetInflictor(self)
-				target:TakeDamageInfo(damage)
+			if self.FreeFire then
+				local hitNormal = trace.HitNormal
+				if hitNormal:LengthSqr() > 0 then
+					self.Direction = (self.Direction - 2 * self.Direction:Dot(hitNormal) * hitNormal):GetNormalized()
+					self:SetAngles(self.Direction:Angle())
+					self:SetPos(trace.HitPos + hitNormal * 4)
+					self:NextThink(now)
+					return true
+				end
 			end
+
 			self:Remove()
 		else
 			self:Detonate(trace.HitPos)

@@ -14,7 +14,7 @@ ENT.BlastRadius = 8 * 39.37
 ENT.ArmingDistance = 9 * 39.37
 ENT.ProximityRadius = 5 * 39.37
 ENT.Lifetime = 17
-ENT.Speed = 2850
+ENT.Speed = 2996
 ENT.TurnRate = 120
 
 function ENT:SetupDataTables()

@@ -15,6 +15,24 @@ local STINGER_NPC_TARGETS = {
 	["npc_combinedropship"] = true,
 	["npc_combinegunship"] = true,
 }
+local FF15_NPC_TARGETS = {
+	["npc_combine_camera"] = true,
+	["npc_turret_ceiling"] = true,
+	["npc_cscanner"] = true,
+	["npc_turret_floor"] = true,
+	["npc_rollermine_friendly"] = true,
+	["npc_hunter"] = true,
+	["npc_manhack"] = true,
+	["npc_rollermine"] = true,
+	["npc_clawscanner"] = true,
+	["npc_strider"] = true,
+	["npc_dog"] = true,
+	["npc_manhack_hacked"] = true,
+	["npc_rollermine_hacked"] = true,
+	["npc_turret_floor_resistance"] = true,
+	["npc_antlionguardian"] = true,
+	["npc_antlionguard"] = true,
+}
 local STINGER_NPC_TARGET_CLASSES = {
 	"npc_helicopter",
 	"npc_combinedropship",
@@ -137,6 +155,16 @@ local function isFlare(ent)
 	local class = ent:GetClass()
 	return ent.lvsFlare or ent.IsCountermeasure == true or class == "unity_flare"
 		or class == "lvs_missile_countermeasure" or class == "glide_flare"
+end
+
+local function IsFF15AdditionalLockTarget(ent)
+	if not IsValid(ent) or ent:IsWorld() or ent:IsPlayer() then return false end
+
+	local class = ent:GetClass()
+	if ent:IsNPC() then
+		return STINGER_NPC_TARGETS[class] == true or FF15_NPC_TARGETS[class] == true
+	end
+	return true
 end
 
 local function ResolveStingerAirVehicle( ent )
@@ -266,6 +294,7 @@ local function CollectStingerAircraftParts( target )
 end
 
 local function GetStingerComponentLockPoint( part, root, startPos, forward )
+	if not IsValid(part) or not IsValid(root) then return nil end
 	if part == root then return root:LocalToWorld( root:OBBCenter() ) end
 
 	-- Rotor helpers are large invisible discs, not valid Stinger lock points.
@@ -302,8 +331,12 @@ local function canSee( self, entity, part, targetPos )
 	return ResolveStingerLockTarget( tr.Entity ) == entity
 end
 
-function Targeting.Valid( self, entity )
-	if not IsValid( self.Owner ) or not IsStingerLockTarget( entity ) then return false end
+function Targeting.Valid( self, entity, allowAdditionalTargets )
+	if not IsValid( self.Owner ) then return false end
+	if not IsStingerLockTarget(entity)
+		and not (allowAdditionalTargets and IsFF15AdditionalLockTarget(entity)) then
+		return false
+	end
 	if Targeting.Countermeasures(entity) then return false end
 
 	local targetPos = GetStingerTrackedPosition( self, entity )
@@ -356,7 +389,22 @@ local function aircraft()
 	return vehicles
 end
 
-function Targeting.Find( self )
+local additionalTargets, additionalTargetsRefreshAt = {}, 0
+local function GetFF15AdditionalTargets()
+	local now = CurTime()
+	if now >= additionalTargetsRefreshAt then
+		additionalTargetsRefreshAt = now + 1
+		additionalTargets = {}
+		for _, ent in ipairs(ents.GetAll()) do
+			if IsFF15AdditionalLockTarget(ent) then
+				additionalTargets[#additionalTargets + 1] = ent
+			end
+		end
+	end
+	return additionalTargets
+end
+
+function Targeting.Find( self, allowAdditionalTargets )
 	if not IsValid( self.Owner ) then return NULL end
 
 	local startPos = self.Owner:GetShootPos()
@@ -371,6 +419,11 @@ function Targeting.Find( self )
 	} )
 	local directTarget = ResolveStingerLockTarget( directTrace.Entity)
 
+	if not IsValid(directTarget) and allowAdditionalTargets
+		and IsFF15AdditionalLockTarget(directTrace.Entity) then
+		directTarget = directTrace.Entity
+	end
+
 	if IsValid( directTarget ) and directTrace.Entity:GetClass() ~= "lvs_helicopter_rotor" then
 		return directTarget, directTrace.Entity, directTrace.HitPos, 0
 	end
@@ -380,8 +433,32 @@ function Targeting.Find( self )
 	local closestPoint = nil
 	local closestDistance = math.huge
 
-	for _, target in ipairs( aircraft() ) do
-		for _, part in ipairs( IsValid(target) and CollectStingerAircraftParts(target) or {} ) do
+	local targets = aircraft()
+	if allowAdditionalTargets then
+		local allTargets = {}
+		local seen = {}
+		for _, target in ipairs(targets) do
+			seen[target] = true
+			allTargets[#allTargets + 1] = target
+		end
+		for _, target in ipairs(GetFF15AdditionalTargets()) do
+			if not seen[target] then
+				seen[target] = true
+				allTargets[#allTargets + 1] = target
+			end
+		end
+		targets = allTargets
+	end
+
+	for _, target in ipairs(targets) do
+		local parts
+		if IsStingerLockTarget(target) then
+			parts = CollectStingerAircraftParts(target)
+		else
+			parts = {target}
+		end
+
+		for _, part in ipairs(parts) do
 			local targetPos = GetStingerComponentLockPoint( part, target, startPos, forward )
 
 			if targetPos then
