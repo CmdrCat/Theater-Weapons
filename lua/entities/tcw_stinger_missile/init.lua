@@ -30,6 +30,40 @@ function ENT:SetLockTarget(target, weapon)
 	self._TheaterStingerTargetPointLocal = weapon._TheaterStingerTargetPointLocal
 end
 
+function ENT:UpdateInboundSound(target)
+	if self.InboundSoundTarget == target then return end
+
+	self.InboundSoundGeneration = (self.InboundSoundGeneration or 0) + 1
+	if IsValid(self.InboundSoundTarget) then
+		self.InboundSoundTarget:StopSound("zeron/stinger/inbound.wav")
+	end
+
+	self.InboundSoundTarget = IsValid(target) and target or nil
+	if not IsValid(self.InboundSoundTarget) then return end
+
+	local generation = self.InboundSoundGeneration
+	local soundDuration = SoundDuration("zeron/stinger/inbound.wav")
+	local repeatDelay = 1.006
+
+	local function playInboundSound()
+		if not IsValid(self) then return end
+
+		local currentTarget = self.InboundSoundTarget
+		if self.InboundSoundGeneration ~= generation or not IsValid(target) or currentTarget ~= target then
+			return
+		end
+
+		target:EmitSound("zeron/stinger/inbound.wav", 100, 100, 1, CHAN_ITEM)
+		timer.Simple(repeatDelay, playInboundSound)
+	end
+
+	playInboundSound()
+end
+
+function ENT:OnRemove()
+	self:UpdateInboundSound(nil)
+end
+
 function ENT:Detonate(position)
 	if self.HasDetonated then return end
 	self.HasDetonated = true
@@ -88,6 +122,8 @@ function ENT:Think()
 	elseif IsValid(aircraft) then
 		targetPosition = targeting.TrackedPosition(self, aircraft)
 	end
+
+	self:UpdateInboundSound(not decoy and aircraft or nil)
 
 	if targetPosition then
 		local distance = position:Distance(targetPosition)

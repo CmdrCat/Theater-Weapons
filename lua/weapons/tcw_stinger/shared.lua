@@ -31,11 +31,11 @@ if CLIENT then
 	SWEP.ForeGripOffsetCycle_Reload = 0.8
 	SWEP.ForeGripOffsetCycle_Reload_Empty = 0.75
 
-	SWEP.IronsightPos = Vector(0, 0, 0)
-	SWEP.IronsightAng = Vector(0, 0, 0)
-	
-	--SWEP.IronsightPos = Vector(-2.4, -6, -2.77)
+	--SWEP.IronsightPos = Vector(0, 0, 0)
 	--SWEP.IronsightAng = Vector(0, 0, 0)
+	
+	SWEP.IronsightPos = Vector(-2.43, -7.5, -2.76)
+	SWEP.IronsightAng = Vector(0, 0, 0)
 	
 	SWEP.SprintPos = Vector(0, 0, 1)
 	SWEP.SprintAng = Vector(-20, 0, 0)
@@ -94,6 +94,40 @@ SWEP.CanRestOnObjects = true
 
 SWEP.CustomizePos = Vector(-1, 0, 2)
 SWEP.CustomizeAng = Vector(-25, 0, 0)
+
+SWEP.CustomizationMenuOffset = Vector(0, 0, 80) -- forward, right, up
+
+function SWEP:drawInteractionMenu()
+    local frameTime = FrameTime()
+
+    if self.dt.State == CW_CUSTOMIZE then
+        self.CustomizeMenuAlpha = math.Approach(self.CustomizeMenuAlpha, 1, frameTime * 5)
+    else
+        self.CustomizeMenuAlpha = math.Approach(self.CustomizeMenuAlpha, 0, frameTime * 15)
+    end
+
+    if self.CustomizeMenuAlpha <= 0 then return end
+
+    local muzzle = self:getMuzzlePosition()
+    if not muzzle then return end
+
+    local ang = EyeAngles()
+    ang:RotateAroundAxis(ang:Right(), 90)
+    ang:RotateAroundAxis(ang:Up(), -90)
+    ang:RotateAroundAxis(ang:Right(), -10)
+
+    local offset = self.CustomizationMenuOffset
+    local pos = muzzle.Pos
+        + ang:Forward() * offset.x
+        + ang:Right() * offset.y
+        + ang:Up() * offset.z
+
+    cam.Start3D2D(pos, ang, self.CustomizationMenuScale)
+        cam.IgnoreZ(true)
+        CustomizableWeaponry.interactionMenu.draw(self)
+        cam.IgnoreZ(false)
+    cam.End3D2D()
+end
 
 SWEP.Attachments = {
 
@@ -182,9 +216,26 @@ SWEP.ReloadOffsetAng = Angle(0, 0, 0)
 SWEP.SnapToIdlePostReload = false
 
 if CLIENT then
+	local STINGER_SCOPE_LENS_MATERIAL = "cw2/attachments/lens/rt"
+
+	local function applyStingerScopeLens(wep)
+		local scope = wep.AttachmentModelsVM and wep.AttachmentModelsVM.cigma_scope
+		if not scope or not IsValid(scope.ent) then return end
+
+		if scope.StingerLensEntity ~= scope.ent then
+			scope.ent:SetSubMaterial(1, STINGER_SCOPE_LENS_MATERIAL)
+			scope.StingerLensEntity = scope.ent
+		end
+	end
+
+	function SWEP:canUseComplexTelescopics()
+		return true
+	end
+
 	function SWEP:IndividualInitialize()
 		self:setTelescopicsFOVRange(self.zoomLevels, self.simpleTelescopicsFOVRange)
 		self:setAttachmentModelState("cigma_scope", true)
+		applyStingerScopeLens(self)
 		if IsValid(self.CW_VM) then
 			for _, bodygroup in ipairs(self.CW_VM:GetBodyGroups()) do
 				if bodygroup.name == "tag_iff" then
@@ -269,6 +320,8 @@ if CLIENT then
 	cd.dopostprocess = false
 
 	function SWEP:RenderTargetFunc()
+		applyStingerScopeLens(self)
+
 		local complexTelescopics = self:canUseComplexTelescopics()
 		
 		-- if we don't have complex telescopics enabled, don't do anything complex, and just set the texture of the lens to a fallback 'lens' texture
@@ -293,6 +346,14 @@ if CLIENT then
 		else
 			ang.r = self.BlendAng.z
 		end
+
+		local viewPitchAdjust = -0.85
+		local viewYawAdjust = -0.89
+		local viewRollAdjust = -9
+
+		ang:RotateAroundAxis(ang:Right(), viewPitchAdjust)
+		ang:RotateAroundAxis(ang:Up(), viewYawAdjust)
+		ang:RotateAroundAxis(ang:Forward(), viewRollAdjust)
 		
 		--[[if not self.freeAimOn then
 			ang:RotateAroundAxis(ang:Right(), self.RTAlign.right)
@@ -305,7 +366,12 @@ if CLIENT then
 		cd.w = size
 		cd.h = size
 		cd.angles = ang
+		
+		local viewOffset = Vector(0, 0, 0) -- x = forward, y = right, z = up
 		cd.origin = self.Owner:GetShootPos()
+			+ ang:Forward() * viewOffset.x
+			+ ang:Right() * viewOffset.y
+			+ ang:Up() * viewOffset.z
 		
 		self:adjustTelescopicsFOV(cd)
 		
@@ -327,7 +393,8 @@ if CLIENT then
 			cam.Start2D()
 				surface.SetDrawColor(255, 255, 255, 255)
 				surface.SetTexture(reticle)
-				surface.DrawTexturedRect(0, 0, size, size)
+				local reticleAngle = -9
+				surface.DrawTexturedRectRotated(size * 0.429, size * 0.404, size, size, reticleAngle)
 				
 				if alpha < 1 then
 					self:drawLensShadow(size, size)
@@ -393,6 +460,34 @@ function SWEP:StopStingerTargetSounds()
 		self.StingerTargetLockLoop:Stop()
 		self.StingerTargetLockLoop = nil
 	end
+
+	self.StingerTargetLockGeneration = (self.StingerTargetLockGeneration or 0) + 1
+	if IsValid(self.StingerTargetLockSoundTarget) then
+		self.StingerTargetLockSoundTarget:StopSound("zeron/stinger/locked.wav")
+	end
+	self.StingerTargetLockSoundTarget = nil
+end
+
+function SWEP:StartStingerTargetLockLoop(target)
+	self:StopStingerTargetSounds()
+	if not IsValid(target) then return end
+
+	self.StingerTargetLockSoundTarget = target
+	local generation = self.StingerTargetLockGeneration
+	local soundDuration = SoundDuration("zeron/stinger/locked.wav")
+	local repeatDelay = math.max(soundDuration - 0.01, 0.01)
+
+	local function playLockSound()
+		if not IsValid(self) or self.StingerTargetLockGeneration ~= generation
+			or not IsValid(target) or self.StingerLockTarget ~= target or not self.StingerLockFull then
+			return
+		end
+
+		target:EmitSound("zeron/stinger/locked.wav", 100, 100, 0.8, CHAN_ITEM)
+		timer.Simple(repeatDelay, playLockSound)
+	end
+
+	playLockSound()
 end
 
 function SWEP:ResetStingerLock()
@@ -522,14 +617,10 @@ function SWEP:UpdateStingerLock()
 		if not self.StingerLockFull then
 			self.StingerLockFull = true
 			self:SetNW2Bool(LOCK_STATE_KEY, true)
-			self.StingerTargetLockLoop = CreateSound(target, "zeron/stinger/locked.wav")
-			if self.StingerTargetLockLoop then
-				self.StingerTargetLockLoop:SetSoundLevel(65)
-				self.StingerTargetLockLoop:PlayEx(0.8, 100)
-			end
+			self:StartStingerTargetLockLoop(target)
 		end
 	elseif now >= self.StingerNextLockSound then
-		target:EmitSound("zeron/stinger/check.wav", 65, 100, 0.8, CHAN_ITEM)
+		target:EmitSound("zeron/stinger/check.wav", 100, 100, 0.8, CHAN_ITEM)
 		self.StingerNextLockSound = now + 0.55
 	end
 end

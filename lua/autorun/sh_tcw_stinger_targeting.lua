@@ -62,6 +62,8 @@ end
 local function IsStingerAirVehicle( ent )
 	if GetStingerAirBase( ent ) ~= nil then return true end
 
+	if IsValid(ent) and ent.isWacAircraft == true then return true end
+
 	return IsValid( ent ) and ent.IsGlideVehicle == true and Glide and isfunction( Glide.IsAircraft ) and Glide.IsAircraft( ent )
 end
 
@@ -199,26 +201,20 @@ local function activeFlares(now)
 end
 
 function Targeting.Countermeasures(aircraft)
-	local blocked = isfunction(aircraft.GetMissileNoTarget) and aircraft:GetMissileNoTarget()
-	local last = aircraft._LastMissileFlare
-	if IsValid(last) or blocked then
-		return true, last
-	end
 	for flare in pairs(activeFlares(CurTime())) do
-		if IsValid(flare) then
+		if IsValid(flare) and flare:WorldSpaceCenter():DistToSqr(aircraft:WorldSpaceCenter()) <= 300 * 300 then
 			local source = isfunction(flare.GetVehicle) and flare:GetVehicle()
 			if not IsValid(source) then source = flare:GetOwner() end
 			if not IsValid(source) then source = flare:GetParent() end
 			if source == aircraft or ResolveLVSVehicle(source) == aircraft then
 				return true, flare
 			end
-			-- Unowned custom flares must be close to the dispensing aircraft.
-			if not IsValid(source) and flare:WorldSpaceCenter():DistToSqr(aircraft:WorldSpaceCenter()) <= 300 * 300 then
+			if not IsValid(source) then
 				return true, flare
 			end
 		end
 	end
-	return blocked
+	return false
 end
 
 local function GetStingerTrackedPosition( tracker, target )
@@ -342,7 +338,7 @@ local function aircraft()
 		end
 
 		for _, ent in ipairs( ents.GetAll() ) do
-			if ent.IsGlideVehicle then
+			if ent.IsGlideVehicle or ent.isWacAircraft == true then
 				addVehicle( ent )
 			end
 		end

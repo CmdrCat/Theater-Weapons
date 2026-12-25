@@ -1,9 +1,8 @@
 SWEP.Sounds = {
-
 	draw = {
 		{time = 0, sound = "STINGER_DRAW"},
 	},
-	
+
 	reload = {
 		{time = 0.066, sound = "STINGER_RAISE"},
 		{time = 0.46, sound = "STINGER_BATTERYOUT"},
