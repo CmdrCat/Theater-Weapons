@@ -234,17 +234,29 @@ function SWEP:FireBullet(damage, cone, clump, count)
     if CLIENT then return end
     local owner = self:GetOwner()
     local origin = owner:GetShootPos()
-    owner:FireBullets({
-        Attacker = owner, Inflictor = self, wep = self, Num = 1,
-        Src = origin, Dir = (aimPoint - origin):GetNormalized(),
-        Spread = vector_origin, AmmoType = self.Primary.Ammo, Tracer = 1,
-        Force = damage * 0.3, Damage = damage,
-        Callback = function(attacker, trace, info)
-            if TheaterPlayerHitReg and TheaterPlayerHitReg.ProcessCW2Bullet then
-                return TheaterPlayerHitReg:ProcessCW2Bullet(self, attacker, trace, info, self.bulletCallback)
-            end
-            if self.bulletCallback then return self.bulletCallback(attacker, trace, info) end
-        end
-    })
+    local direction = (aimPoint - origin):GetNormalized()
+    local info = DamageInfo()
+    info:SetAttacker(owner)
+    info:SetInflictor(self)
+    info:SetDamageType(DMG_BULLET)
+    info:SetDamage(damage)
+    info:SetDamagePosition(aimPoint)
+    info:SetDamageForce(direction * (damage * 0.3))
+    info:SetAmmoType(game.GetAmmoID(self.Primary.Ammo))
+
+    -- Spend once before damage hooks can kill the target or reset the weapon.
     self:ConsumeLock()
+    target:DispatchTraceAttack(info, {
+        Entity = target, Hit = true, HitGroup = HITGROUP_HEAD,
+        StartPos = origin, HitPos = aimPoint, HitNormal = -direction,
+        Normal = direction, Fraction = 1
+    }, direction)
+
+    local tracer = EffectData()
+    tracer:SetStart(origin)
+    tracer:SetOrigin(aimPoint)
+    tracer:SetEntity(self)
+    tracer:SetAttachment(1)
+    tracer:SetScale(5000)
+    util.Effect("Tracer", tracer, true, true)
 end

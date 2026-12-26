@@ -21,6 +21,10 @@ local function eligible(owner, ent)
     return ent:IsNextBot()
 end
 
+local function ready(track, now)
+    return track.progress + (now - track.updated) * track.rate >= track.required
+end
+
 local function score(wep, owner, ent, origin, view)
     if not eligible(owner, ent) then return end
     local point = wep:SmartAimPoint(ent)
@@ -86,18 +90,23 @@ function SWEP:IndividualThink()
     local kept, changed = {}, false
     for i = #self.SPTracks, 1, -1 do
         local t = self.SPTracks[i]
-        local _, rate, point = score(self, owner, t.ent, origin, view)
-        if rate and visible(owner, t.ent, point) then
-            -- Integrate the previous interval without rescaling progress already earned.
+        -- A completed lock belongs to the target, not its last visible position.
+        if ready(t, now) and eligible(owner, t.ent) then
             if t.progress < t.required then
-                t.progress = math.min(t.required, t.progress + (now - t.updated) * t.rate)
-                t.updated, t.rate = now, rate
+                t.progress, t.updated, t.rate = t.required, now, 0
                 changed = true
             end
             kept[t.ent] = true
         else
-            warn(self, t, 101)
-            table.remove(self.SPTracks, i)
+            local _, rate, point = score(self, owner, t.ent, origin, view)
+            if rate and visible(owner, t.ent, point) then
+                t.progress = math.min(t.required, t.progress + (now - t.updated) * t.rate)
+                t.updated, t.rate = now, rate
+                kept[t.ent] = true
+            else
+                warn(self, t, 101)
+                table.remove(self.SPTracks, i)
+            end
             changed = true
         end
     end
@@ -138,12 +147,9 @@ function SWEP:GetReadyTarget()
     if not self:TrackingEnabled() or not self.SPTracks or self.SPOwner ~= self:GetOwner() then return end
     local owner = self:GetOwner()
     for i, t in ipairs(self.SPTracks) do
-        if t.progress + (CurTime() - t.updated) * t.rate >= t.required then
-            local _, _, point = score(self, owner, t.ent, owner:GetShootPos(), owner:EyeAngles())
-            if point and visible(owner, t.ent, point) then
-                self.SPSelected = i
-                return t.ent, point
-            end
+        if ready(t, CurTime()) and eligible(owner, t.ent) then
+            self.SPSelected = i
+            return t.ent, self:SmartAimPoint(t.ent)
         end
     end
 end
