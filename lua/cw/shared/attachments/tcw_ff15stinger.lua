@@ -8,8 +8,9 @@ if CLIENT then
 	att.description = {[1] = {t = "Programmable ammunition can be switched by changing fire modes between Free-Fire / Lock-On.", c = CustomizableWeaponry.textColors.COSMETIC},
 					   [2] = {t = "Free-Fire mode allows for firing HE missiles without target acquisition.", c = CustomizableWeaponry.textColors.COSMETIC},
 					   [3] = {t = "Lock-On mode allows for locking onto any entity and synthetic/large beings with anti-armor missiles.", c = CustomizableWeaponry.textColors.COSMETIC},
-					   [4] = {t = "Decreases blast damage to 215 / 750", c = CustomizableWeaponry.textColors.NEGATIVE},
-					   [5] = {t = "Increases blast radius to 9.5 M", c = CustomizableWeaponry.textColors.POSITIVE}}
+					   [4] = {t = "Increases capacity to 10 rounds", c = CustomizableWeaponry.textColors.POSITIVE},
+					   [5] = {t = "Decreases blast damage to 215 / 750", c = CustomizableWeaponry.textColors.NEGATIVE},
+					   [6] = {t = "Increases Free-Fire missile blast radius to 9.5 M", c = CustomizableWeaponry.textColors.POSITIVE}}
 end
 
 function att:attachFunc()

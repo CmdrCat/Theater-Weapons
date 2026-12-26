@@ -146,8 +146,10 @@ if CLIENT then
 									end
 									
 									surface.SetDrawColor(colorEntry.r, colorEntry.g, colorEntry.b, 255 * self.CustomizeMenuAlpha)
-									surface.SetTexture(foundAtt._reticleIcon)
-									surface.DrawTexturedRect(baseXPos + 3, y + 51, 35, 35)
+									if foundAtt._reticleIcon then
+										surface.SetTexture(foundAtt._reticleIcon)
+										surface.DrawTexturedRect(baseXPos + 3, y + 51, 35, 35)
+									end
 								end
 							end
 							

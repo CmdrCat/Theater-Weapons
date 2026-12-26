@@ -1,0 +1,7 @@
+"UnlitGeneric"
+{
+	"$basetexture" "zeron/reticles/stisaac_reticle"
+	"$translucent" "1"
+	"$ignorez" "1"
+	"$additive" "0"
+}

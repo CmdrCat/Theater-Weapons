@@ -4,8 +4,8 @@ AddCSLuaFile("sh_soundscript.lua")
 include("sh_sounds.lua")
 include("sh_soundscript.lua")
 
-CustomizableWeaponry.firemodes:registerFiremode("tcw_stinger_freefire", "FREE-FIRE", false, 0, 0)
-CustomizableWeaponry.firemodes:registerFiremode("tcw_stinger_lockon", "LOCK-ON", false, 0, 0)
+CustomizableWeaponry.firemodes:registerFiremode("tcw_stinger_freefire", "FREE-FIRE", false, 0, 1)
+CustomizableWeaponry.firemodes:registerFiremode("tcw_stinger_lockon", "LOCK-ON", false, 0, 1)
 		
 if CLIENT then
 	SWEP.DrawCrosshair = false
@@ -16,8 +16,9 @@ if CLIENT then
 	SWEP.ZoomTextures = {{tex = surface.GetTextureID("zeron/reticles/stisaac_reticle"), offset = {0, 1}}}
 	SWEP.SelectIcon = surface.GetTextureID("VGUI/spawnicons/icon_stisaac")
 	SWEP.WepSelectIcon = SWEP.SelectIcon
-	SWEP.IconOverride = "vgui/entities/mg_stisaac"
-	killicon.Add("tcw_stinger", "VGUI/entities/mg_stisaac", Color(255, 0, 0, 255))
+	SWEP.IconOverride = "vgui/spawnicons/icon_stisaac"
+	killicon.Add("tcw_stinger", "VGUI/spawnicons/icon_stisaac", Color(255, 0, 0, 255))
+	killicon.Add("tcw_stinger-missile", "VGUI/spawnicons/icon_stisaac", Color(255, 0, 0, 255))
 	SWEP.CrosshairParts = {left = true, right = true, upper = false, lower = true}
 
 	SWEP.EffectiveRange_Orig = 970.25 * 39.37
@@ -57,6 +58,11 @@ if CLIENT then
 	
 	SWEP.PronePos = Vector(0, 0, -3.1579)
 	SWEP.ProneAng = Vector(-2, 22.7368, -28.9474)
+
+	SWEP.TacStancePos = Vector(-2.43, -7.5, 0)
+	SWEP.TacStanceAng = Vector(0,0,0)
+
+	SWEP.BackupSights = {["too_optic_tacstance"] = {[1] = Vector(-2.43, -7.5, -2.76), [2] = Vector(0,0,0)}}
 	
 	SWEP.MoveType = 1
 	SWEP.ViewModelMovementScale = 1
@@ -66,6 +72,7 @@ if CLIENT then
 
 	SWEP.MaterialIndexPrimary = {0}
 	SWEP.MaterialIndexSecondary = {1, 2, 3}
+	
 	
 	SWEP.AttachmentModelsVM = {
 		cigma_scope = {
@@ -138,10 +145,14 @@ end
 
 SWEP.Attachments = {
 
-	[1] = {header = "Skins", offset = {0, -350}, atts = {"md_skinburger", "md_skincheckered", "md_skindonut", "md_skinmicrochip", "md_skinmosaic", "md_skinnoir","md_skinrunes", "md_skinyellowjacket"}},
-	[2] = {header = "Signature Attachment", offset = {0,200}, atts = {"tcw_ff15stinger"}}
-	
+	[3] = {header = "Skins", offset = {100, 700}, atts = {"md_skinburger", "md_skincheckered", "md_skindonut", "md_skinmicrochip", "md_skinmosaic", "md_skinnoir","md_skinrunes", "md_skinyellowjacket"}},
+	[1] = {header = "Signature Attachment", offset = {100,-350}, atts = {"tcw_ff15stinger", "tcw_stinger_starstreak"}},
+	[2] = {header = "Stance", offset = {100, 200}, atts = {"too_optic_tacstance"}}
 	}
+
+SWEP.AttachmentDependencies = {
+	["too_optic_tacstance"] = {"tcw_stinger_starstreak"}
+}
 
 SWEP.Animations = {
 	fire = "fire",
@@ -192,7 +203,7 @@ SWEP.Chamberable			= false
 SWEP.Primary.Ammo			= "RPG_Round"
 
 SWEP.FireMoveMod = 0
-SWEP.FireDelay = 3
+SWEP.FireDelay = 2.5
 SWEP.FireSound = "STINGER_FIRE"
 SWEP.Recoil = 0.025
 SWEP.FOVPerShot = 0.15
@@ -580,6 +591,14 @@ end
 function SWEP:UpdateStingerLock()
 	if not SERVER then return end
 
+	if self.ActiveAttachments and self.ActiveAttachments.tcw_stinger_starstreak then
+		if self.StingerLockTarget or IsValid(self:GetNW2Entity(LOCK_TARGET_KEY))
+			or self:GetNW2Bool(LOCK_STATE_KEY, false) then
+			self:ResetStingerLock()
+		end
+		return
+	end
+
 	if self.ActiveAttachments and self.ActiveAttachments.tcw_ff15stinger
 		and self.FireMode == "tcw_stinger_freefire" then
 		self:ResetStingerLock()
@@ -641,14 +660,102 @@ function SWEP:UpdateStingerLock()
 	end
 end
 
+function SWEP:UpdateStarstreakAssist()
+	if not SERVER then return end
+
+	local owner = self:GetOwner()
+	local active = self.ActiveAttachments and self.ActiveAttachments.tcw_stinger_starstreak
+		and IsValid(owner) and owner:GetActiveWeapon() == self and self:isAiming()
+		and not owner:KeyDown(IN_SPEED) and self.dt.State ~= CW_RUNNING
+		and not self.ReloadDelay and (not self.ShotgunReloadState or self.ShotgunReloadState == 0)
+		and not self.dt.Safe
+	local targeting = TCWStingerTargeting
+	local now = CurTime()
+	local target = self.StarstreakAssistTarget
+	local part = self.StarstreakAssistPart
+	local point = IsValid(part) and part:LocalToWorld(self.StarstreakAssistPointLocal or part:OBBCenter()) or nil
+
+	if active and targeting then
+		if now >= (self.NextStarstreakAssistScan or 0) then
+			self.NextStarstreakAssistScan = now + 0.1
+			local found, foundPart, foundPoint = targeting.Find(self)
+			if IsValid(found) and IsValid(foundPart) and isvector(foundPoint) then
+				self._TheaterStingerTargetPart = foundPart
+				self._TheaterStingerTargetPointLocal = foundPart:WorldToLocal(foundPoint)
+			end
+			if IsValid(found) and IsValid(foundPart) and isvector(foundPoint)
+				and targeting.Valid(self, found) then
+				target, part, point = found, foundPart, foundPoint
+			else
+				target, part, point = nil, nil, nil
+			end
+		end
+
+		if IsValid(target) and (not targeting.Valid(self, target)
+			or targeting.Countermeasures(target)) then
+			target, part, point = nil, nil, nil
+		end
+	else
+		target, part, point = nil, nil, nil
+	end
+
+	self.StarstreakAssistTarget = IsValid(target) and target or nil
+	self.StarstreakAssistPart = IsValid(part) and part or nil
+	self.StarstreakAssistPointLocal = IsValid(part) and isvector(point) and part:WorldToLocal(point) or nil
+	self:UpdateStarstreakInboundSound(self.StarstreakAssistTarget)
+
+	if IsValid(self.StarstreakAssistTarget) then
+		if now >= (self.NextStarstreakCheckSound or 0) then
+			owner:EmitSound("zeron/stinger/check.wav", 100, 100, 0.8, CHAN_ITEM)
+			self.StarstreakCheckSoundPlayer = owner
+			self.NextStarstreakCheckSound = now + 0.2
+		end
+	else
+		if IsValid(self.StarstreakCheckSoundPlayer) then
+			self.StarstreakCheckSoundPlayer:StopSound("zeron/stinger/check.wav")
+		end
+		self.StarstreakCheckSoundPlayer = nil
+		self.NextStarstreakCheckSound = nil
+	end
+end
+
+function SWEP:UpdateStarstreakInboundSound(target)
+	if not SERVER then return end
+	if not IsValid(target) then target = nil end
+	if self.StarstreakInboundSoundTarget == target then return end
+
+	self.StarstreakInboundSoundGeneration = (self.StarstreakInboundSoundGeneration or 0) + 1
+	if IsValid(self.StarstreakInboundSoundTarget) then
+		self.StarstreakInboundSoundTarget:StopSound("zeron/stinger/inbound.wav")
+	end
+
+	self.StarstreakInboundSoundTarget = target
+	if not target then return end
+
+	local generation = self.StarstreakInboundSoundGeneration
+	local function playInboundSound()
+		if not IsValid(self) or self.StarstreakInboundSoundGeneration ~= generation
+			or self.StarstreakInboundSoundTarget ~= target or not IsValid(target) then
+			return
+		end
+
+		target:EmitSound("zeron/stinger/inbound.wav", 77, 100, 1, CHAN_ITEM)
+		timer.Simple(1.006, playInboundSound)
+	end
+
+	playInboundSound()
+end
+
 function SWEP:PrimaryAttack()
 	if SERVER then self:UpdateStingerLock() end
 	local hasFF15Conversion = self.ActiveAttachments and self.ActiveAttachments.tcw_ff15stinger
+	local isStarstreak = self.ActiveAttachments and self.ActiveAttachments.tcw_stinger_starstreak
 	local isFreeFire = hasFF15Conversion and self.FireMode == "tcw_stinger_freefire"
 	local isReducedDamageLockOn = hasFF15Conversion and self.FireMode == "tcw_stinger_lockon"
 	local lockedTarget = self:GetNW2Entity(LOCK_TARGET_KEY)
-	if (not isFreeFire and not self:isAiming())
-		or (not isFreeFire and (not self:GetNW2Bool(LOCK_STATE_KEY, false) or not IsValid(lockedTarget))) then
+	if (not isFreeFire and not isStarstreak and not self:isAiming())
+		or (not isFreeFire and not isStarstreak
+			and (not self:GetNW2Bool(LOCK_STATE_KEY, false) or not IsValid(lockedTarget))) then
 		return
 	end
 
@@ -737,17 +844,21 @@ function SWEP:PrimaryAttack()
 
 		if IsValid(missile) then
 			missile:SetPos(launchPos)
-			if isFreeFire then
+			if isStarstreak then
+				missile:SetAngles(forward:Angle())
+			elseif isFreeFire then
 				missile:SetAngles(forward:Angle())
 			else
 				missile:SetAngles((TCWStingerTargeting.TrackedPosition(self, lockedTarget) - launchPos):Angle())
 			end
 			missile:SetOwner(owner)
 			missile:SetLauncher(self)
-			if isFreeFire then
+			if isStarstreak then
+				missile:SetStarstreak(self, self.StarstreakBlastDamage, self.StarstreakImpactDamage, self.StarstreakSpeed)
+			elseif isFreeFire then
 				missile:SetFreeFire(true)
 			end
-			if not isFreeFire then
+			if not isFreeFire and not isStarstreak then
 				missile:SetLockTarget(lockedTarget, self)
 			end
 			if isFreeFire then
@@ -755,7 +866,7 @@ function SWEP:PrimaryAttack()
 				missile.BlastRadius = 9.5 * 39.37
 			elseif isReducedDamageLockOn then
 				missile.BlastDamage = 750
-				missile.BlastRadius = 9.5 * 39.37
+				missile.BlastRadius = 8 * 39.37
 			end
 			missile:Spawn()
 			missile:Activate()
@@ -764,13 +875,16 @@ function SWEP:PrimaryAttack()
 		self:ResetStingerLock()
 	end
 	
-	self:delayEverything(.65)
-	self:setGlobalDelay(.65)
+	if isStarstreak then
+		self:SetClip1(math.max(mag - 1, 0))
+	else
+		self:SetClip1(0)
+	end
+	local fireDelay = self.FireDelay or 0.05
+	self:SetNextPrimaryFire(CurTime() + fireDelay)
 	
 	self.Owner:ViewPunch(Angle(-2, 0, 1))
 	
-	
-	self:SetClip1(0)
 	
 end
 
@@ -811,12 +925,14 @@ function SWEP:IndividualThink()
 
 	self.CrosshairParts = {left = true, right = true, upper = false, lower = true}
 	self:UpdateStingerLock()
+	self:UpdateStarstreakAssist()
 	self:UpdateStingerLockedLoop()
 end
 
 function SWEP:OnRemove()
 	self:ResetStingerLock()
 	self:StopStingerLockedLoop()
+	self:UpdateStarstreakInboundSound(nil)
 end
 
 function SWEP:Holster(wep)

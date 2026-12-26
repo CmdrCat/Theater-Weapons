@@ -2,7 +2,17 @@ AddCSLuaFile("cl_init.lua")
 AddCSLuaFile("shared.lua")
 include("shared.lua")
 
-local MISSILE_BOUNDS = Vector(3, 3, 3)
+local MISSILE_HALF_LENGTH = 10
+local MISSILE_RADIUS = 2
+local MISSILE_BOUNDS = Vector(MISSILE_HALF_LENGTH, MISSILE_RADIUS, MISSILE_RADIUS)
+
+local function getMissileSweepBounds(direction)
+	return Vector(
+		MISSILE_RADIUS + MISSILE_HALF_LENGTH * math.abs(direction.x),
+		MISSILE_RADIUS + MISSILE_HALF_LENGTH * math.abs(direction.y),
+		MISSILE_RADIUS + MISSILE_HALF_LENGTH * math.abs(direction.z)
+	)
+end
 
 function ENT:Initialize()
 	self:SetModel("models/zeron/projectile_stisaac.mdl")
@@ -13,7 +23,9 @@ function ENT:Initialize()
 	self:DrawShadow(false)
 
 	self.LaunchTime = CurTime()
-	self.ExpiresAt = self.LaunchTime + self.Lifetime
+	if not self.Starstreak then
+		self.ExpiresAt = self.LaunchTime + self.Lifetime
+	end
 	self.LastThink = self.LaunchTime
 	self.Travelled = 0
 	self.Direction = self:GetForward():GetNormalized()
@@ -26,6 +38,15 @@ end
 
 function ENT:SetFreeFire(enabled)
 	self.FreeFire = enabled == true
+end
+
+function ENT:SetStarstreak(launcher, blastDamage, impactDamage, speed)
+	self.Starstreak = true
+	self.Launcher = launcher
+	self.BlastDamage = tonumber(blastDamage) or self.BlastDamage
+	self.ImpactDamage = tonumber(impactDamage) or self.ImpactDamage
+	self.Speed = tonumber(speed) or self.Speed
+	self.ExpiresAt = nil
 end
 
 function ENT:SetLockTarget(target, weapon)
@@ -57,7 +78,7 @@ function ENT:UpdateInboundSound(target)
 			return
 		end
 
-		target:EmitSound("zeron/stinger/inbound.wav", 100, 100, 1, CHAN_ITEM)
+		target:EmitSound("zeron/stinger/inbound.wav", 77, 100, 1, CHAN_ITEM)
 		timer.Simple(repeatDelay, playInboundSound)
 	end
 
@@ -87,9 +108,43 @@ function ENT:Detonate(position)
 	self:Remove()
 end
 
+function ENT:BecomeDud(position, hitNormal)
+	self.Dud = true
+	self:UpdateInboundSound(nil)
+	self.LockTarget = nil
+	hitNormal = hitNormal:GetNormalized()
+	self:SetPos(position)
+	self:PhysicsInitBox(-MISSILE_BOUNDS, MISSILE_BOUNDS)
+	self:SetMoveType(MOVETYPE_VPHYSICS)
+	self:SetSolid(SOLID_VPHYSICS)
+	self:SetCollisionGroup(COLLISION_GROUP_DEBRIS)
+
+	local clearance = MISSILE_HALF_LENGTH * math.abs(self.Direction:Dot(hitNormal))
+		+ MISSILE_RADIUS + 2
+	local dudPosition = position + hitNormal * clearance
+	self:SetPos(dudPosition)
+
+	local physics = self:GetPhysicsObject()
+	if IsValid(physics) then
+		physics:Wake()
+		physics:EnableGravity(true)
+		local bounceDirection = self.Direction - 2 * self.Direction:Dot(hitNormal) * hitNormal
+		physics:SetVelocity(bounceDirection * (self.Speed * 0.15) + hitNormal * 100)
+		physics:AddAngleVelocity(VectorRand() * 180)
+	end
+
+	timer.Simple(15, function()
+		if IsValid(self) and self.Dud then
+			self:Remove()
+		end
+	end)
+end
+
 function ENT:Think()
+	if self.Dud then return end
+
 	local now = CurTime()
-	if now >= self.ExpiresAt then
+	if self.ExpiresAt and now >= self.ExpiresAt then
 		self:Detonate()
 		return
 	end
@@ -104,38 +159,76 @@ function ENT:Think()
 	local position = self:GetPos()
 	local targetPosition
 	local targeting = TCWStingerTargeting
+	local owner = self:GetOwner()
 	local aircraft = self.LockTarget
-	if IsValid(aircraft) then
-		local blocked, flare = targeting.Countermeasures(aircraft)
-		if blocked then
-			if IsValid(flare) and (not UF or not isfunction(UF.IsFlareDecoyCandidate)
-				or UF:IsFlareDecoyCandidate(self, aircraft, flare)) then
-				self.FlareTarget = flare
+	local decoy = false
+	if self.Starstreak then
+		local launcherRunning = IsValid(self.Launcher) and self.Launcher.dt
+			and self.Launcher.dt.State == CW_RUNNING
+		local launcherSafe = IsValid(self.Launcher) and self.Launcher.dt
+			and self.Launcher.dt.Safe
+		local launcherReloading = IsValid(self.Launcher)
+			and (self.Launcher.ReloadDelay
+				or (self.Launcher.ShotgunReloadState and self.Launcher.ShotgunReloadState ~= 0))
+		local launcherEquipped = IsValid(owner) and IsValid(self.Launcher)
+			and owner:GetActiveWeapon() == self.Launcher
+		local cannotTrack = not launcherEquipped or launcherRunning or launcherSafe or launcherReloading
+			or (IsValid(owner) and owner:KeyDown(IN_SPEED))
+		if not cannotTrack then
+			aircraft = IsValid(self.Launcher) and self.Launcher.StarstreakAssistTarget or nil
+			if IsValid(aircraft) and targeting and targeting.Countermeasures(aircraft) then
+				aircraft = nil
 			end
-			-- Do not resume guidance on the aircraft when the flare burns out.
-			self.LockTarget = nil
-			self._TheaterStingerTargetPart = nil
-			self._TheaterStingerTargetPointLocal = nil
-			aircraft = nil
+
+			if IsValid(aircraft) and targeting then
+				targetPosition = targeting.TrackedPosition(self.Launcher, aircraft)
+			elseif IsValid(owner) then
+				local aimStart = owner:GetShootPos()
+				local aimEnd = aimStart + owner:GetAimVector() * 20000
+				local aimTrace = util.TraceLine({
+					start = aimStart,
+					endpos = aimEnd,
+					filter = {owner, self.Launcher, self},
+					mask = MASK_SHOT
+				})
+				targetPosition = aimTrace.Hit and aimTrace.HitPos or aimEnd
+			end
 		end
-	end
+	else
+		if IsValid(aircraft) then
+			local blocked, flare = targeting.Countermeasures(aircraft)
+			if blocked then
+				if IsValid(flare) and (not UF or not isfunction(UF.IsFlareDecoyCandidate)
+					or UF:IsFlareDecoyCandidate(self, aircraft, flare)) then
+					self.FlareTarget = flare
+				end
+				-- Do not resume guidance on the aircraft when the flare burns out.
+				self.LockTarget = nil
+				self._TheaterStingerTargetPart = nil
+				self._TheaterStingerTargetPointLocal = nil
+				aircraft = nil
+			end
+		end
 
-	local decoy = IsValid(self.FlareTarget)
-	if decoy then
-		targetPosition = self.FlareTarget:WorldSpaceCenter()
-	elseif IsValid(aircraft) then
-		targetPosition = targeting.TrackedPosition(self, aircraft)
-	end
+		decoy = IsValid(self.FlareTarget)
+		if decoy then
+			targetPosition = self.FlareTarget:WorldSpaceCenter()
+		elseif IsValid(aircraft) then
+			targetPosition = targeting.TrackedPosition(self, aircraft)
+		end
 
-	self:UpdateInboundSound(not decoy and aircraft or nil)
+		self:UpdateInboundSound(not decoy and aircraft or nil)
+	end
 
 	if targetPosition then
 		local distance = position:Distance(targetPosition)
-		if self.Travelled >= self.ArmingDistance and distance <= (decoy and 128 or self.ProximityRadius) then
+		if self.Travelled >= self.ArmingDistance
+			and distance <= (decoy and 128 or self.ProximityRadius)
+			and (not self.Starstreak or IsValid(aircraft)) then
 			self:Detonate(targetPosition)
 			return
 		end
-		if not decoy then
+		if not decoy and not self.Starstreak then
 			targetPosition = targeting.Lead(self, aircraft, targetPosition, distance)
 		end
 		local desiredAngles = (targetPosition - position):Angle()
@@ -148,7 +241,6 @@ function ENT:Think()
 	end
 
 	local nextPosition = position + self.Direction * (self.Speed * deltaTime)
-	local owner = self:GetOwner()
 	local filter = {self}
 	if IsValid(self.Launcher) then
 		filter[#filter + 1] = self.Launcher
@@ -157,16 +249,18 @@ function ENT:Think()
 		filter[#filter + 1] = owner
 	end
 
+	local sweepBounds = getMissileSweepBounds(self.Direction)
 	local trace = util.TraceHull({
 		start = position,
 		endpos = nextPosition,
-		mins = -MISSILE_BOUNDS,
-		maxs = MISSILE_BOUNDS,
+		mins = -sweepBounds,
+		maxs = sweepBounds,
 		filter = filter,
 		mask = MASK_SHOT
 	})
 
 	if trace.Hit then
+		local impactCenter = trace.HitPos
 		self.Travelled = self.Travelled + position:Distance(trace.HitPos)
 		if self.Travelled >= self.ArmingDistance then
 			self:SetArmed(true)
@@ -176,7 +270,7 @@ function ENT:Think()
 			return
 		end
 
-		self:SetPos(trace.HitPos)
+		self:SetPos(impactCenter)
 		local target = trace.Entity
 		if IsValid(target) and not target:IsWorld() then
 			local attacker = IsValid(self:GetOwner()) and self:GetOwner() or self
@@ -196,13 +290,14 @@ function ENT:Think()
 				if hitNormal:LengthSqr() > 0 then
 					self.Direction = (self.Direction - 2 * self.Direction:Dot(hitNormal) * hitNormal):GetNormalized()
 					self:SetAngles(self.Direction:Angle())
-					self:SetPos(trace.HitPos + hitNormal * 4)
+					self:SetPos(impactCenter + hitNormal * 4)
 					self:NextThink(now)
 					return true
 				end
+				self:Remove()
+			else
+				self:BecomeDud(impactCenter, trace.HitNormal)
 			end
-
-			self:Remove()
 		else
 			self:Detonate(trace.HitPos)
 		end
