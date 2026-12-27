@@ -21,8 +21,8 @@ if CLIENT then
 		[1] = {t = "Laser-guided, semi-automatic conversion", c = CustomizableWeaponry.textColors.COSMETIC},
 		[2] = {t = "Aim down sights near valid targets for assisted guidance", c = CustomizableWeaponry.textColors.COSMETIC},
 		[3] = {t = "Increases capacity to 10 rounds", c = CustomizableWeaponry.textColors.POSITIVE},
-		[4] = {t = "Blast damage decreased to 100", c = CustomizableWeaponry.textColors.NEGATIVE},
-		[5] = {t = "Missile velocity decreased to decreased to 28.58 M/s", c = CustomizableWeaponry.textColors.NEGATIVE}
+		[4] = {t = "Decreases blast damage to 100", c = CustomizableWeaponry.textColors.NEGATIVE},
+		[5] = {t = "Decreases missile velocity to 28.58 M/s", c = CustomizableWeaponry.textColors.NEGATIVE}
 	}
 
 	function att:elementRender()
