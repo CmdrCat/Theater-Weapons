@@ -20,6 +20,10 @@ SWEP.UseHands = true
 SWEP.ViewModel = "models/weapons/c_mw_hdr.mdl"
 SWEP.WorldModel = "models/weapons/w_combine_sniper.mdl"
 
+SWEP.BackupSights = {
+["md_hdr_scope"] =  {[1] = Vector(-9,3.5,0), [2] = Vector(0,0,-55)}
+	}
+
 if CLIENT then
     SWEP.HDRScopePos = Vector(-5.3185, -11, -0.10)
     SWEP.HDRScopeAng = Vector(0, 0, -8.441)
@@ -115,7 +119,7 @@ end
 SWEP.Attachments = {
     {header = "Sight", offset = {800, -450}, atts = {"md_hdr_scope"}},
     ["+reload"] = {header = "Ammo", offset = {-500, 500},
-        atts = {"am_magnum", "am_matchgrade", "am_atow_lowvel", "am_atow_heavy", "am_atow_ap"}}
+        atts = {"am_magnum", "am_matchgrade", "am_atow_lowvel", "am_atow_heavy", "am_atow_ap", "am_raufoss"}}
 }
 
 SWEP.FireModes = {"bolt"}
@@ -181,6 +185,10 @@ SWEP.EffectiveRange_Orig = 300 * 39.37
 SWEP.DamageFallOff_Orig = 0.1
 function SWEP:IndividualThink()
     local active = self.ActiveAttachments
+    if self.ActiveAttachments.am_raufoss then
+	self.EffectiveRange = ((self.EffectiveRange - 162 * 39.37))
+	self.DamageFallOff = ((self.DamageFallOff + .06))
+	end
     self.EffectiveRange = self.EffectiveRange_Orig
     self.DamageFallOff = self.DamageFallOff_Orig
     if active.am_magnum then self.EffectiveRange = self.EffectiveRange * 1.15 end

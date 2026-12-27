@@ -63,10 +63,22 @@ SWEP.Animations = {
     reload = "reload", reload_empty = "reload_empty"
 }
 
+SWEP.AttachmentModelsVM = {["md_insight_x2"] = { type = "Model", model = "models/cw2/attachments/pistollaser.mdl", bone = "def_c_base", pos = Vector(0, -1, 5), angle = Angle(-90, 0, -90), size = Vector(0.2, 0.09, 0.09), bodygroups = {[1] = 1}}}
+SWEP.Attachments = {[1] = {header = "Laser", offset = {-625, 200}, atts = {"md_insight_x2"}},
+["+reload"] = {header = "Ammo", offset = {600, -50}, atts = {"am_magnum", "am_matchgrade", "am_atow_lowvel", "am_atow_heavy", "am_atow_ap", "am_atow_riot"}}}
+
+
+	SWEP.LaserPosAdjust = Vector(0.5, 0, -20)
+	SWEP.LaserAngAdjust = Angle(0, 180, 0)
+
 -- CW2 schedules fire and reload timing inside PrimaryAttack on both realms.
 function SWEP:PrimaryAttack()
     local hipDelay = self.FireDelay
-    if self.dt.State == CW_AIMING then self.FireDelay = self.ADSFireDelay end
+    if self.dt.State == CW_AIMING then
+        self.FireDelay = self.ADSFireDelay
+    elseif self:HasSmartMark() then
+        self.FireDelay = self.SmartFireDelay
+    end
     weapons.GetStored("cw_base").PrimaryAttack(self)
     self.FireDelay = hipDelay
 end
@@ -75,21 +87,41 @@ function SWEP:fireAnimFunc()
     self:sendWeaponAnim(self.dt.State == CW_AIMING and "iron_fire" or "fire", 1, 0, true)
 end
 
+-- HUD frame width and height only. 1 matches the full tracking window.
+SWEP.HUDScale = 0.4
+
 -- Horizontal and vertical half angles of the tracking window.
 -- Double both projected half-extents of the previous tracking window.
 local trackScale = math.sqrt(1.25) * 2
 SWEP.TrackYaw = math.deg(math.atan(math.tan(math.rad(15)) * trackScale))
 SWEP.TrackPitch = math.deg(math.atan(math.tan(math.rad(9)) * trackScale))
-SWEP.TrackRange = 1400
--- Seconds per stage at the center, with additive penalties at full range and off-axis.
-SWEP.LockSeconds = 0.12
-SWEP.LockRangePenalty = 0.75
-SWEP.LockEdgePenalty = 1.0
+-- Multiplayer Smart Ammo settings, in seconds per mark.
+SWEP.TrackRange = 1250
+SWEP.LockMin, SWEP.LockMax = 0.25, 0.45
+SWEP.NPCLockMin, SWEP.NPCLockMax = 0.10, 0.20
+SWEP.NewTargetDelay = 0.10
+SWEP.SmartFireDelay = 0.125
+SWEP.MaxTargetedBurst = 12
 SWEP.LockSlots = 12
+
+function SWEP:HasSmartMark()
+    if not self:TrackingEnabled() then return false end
+    local now = CurTime()
+    for _, t in ipairs(self.SPTracks or {}) do
+        if IsValid(t.ent) and t.progress + (now - t.updated) * t.rate >= t.spent + 1 then return true end
+    end
+    return false
+end
+
+function SWEP:IsSmartProjectile(ent)
+    local class = ent:GetClass()
+    return class == "cw_grenade_thrown" or class == "npc_grenade_frag"
+end
 
 -- Cache local hitbox data, never the animated world position.
 local headBoxes = {}
 function SWEP:SmartAimPoint(ent)
+    if self:IsSmartProjectile(ent) then return ent:WorldSpaceCenter() end
     local model = ent:GetModel()
     local set = ent.GetHitboxSet and ent:GetHitboxSet() or 0
     if model then
@@ -185,6 +217,7 @@ if CLIENT then
         end
     end
 
+    SWEP.ViewModelOffset = Vector(-1, 4, -2) -- hipfire: right, forward, up
     SWEP.CrouchRoll = -35 -- degrees, negative tilts left
     SWEP.Offset = Vector(-5, 3.5, 0) -- right, forward, up
 
@@ -202,11 +235,15 @@ if CLIENT then
         local aiming = self.dt.State == CW_AIMING
         local hip = self.dt.State == CW_IDLE
         local crouched = ready and hip and owner:Crouching()
-        local blend = math.Approach(self.SPCrouchBlend or 0, crouched and 1 or 0, FrameTime() * 7)
-        if blend ~= self.SPCrouchBlend then
+        local step = FrameTime() * 7
+        local hipBlend = math.Approach(self.SPHipBlend or 0, ready and hip and 1 or 0, step)
+        local blend = math.Approach(self.SPCrouchBlend or 0, crouched and 1 or 0, step)
+        if blend ~= self.SPCrouchBlend or hipBlend ~= self.SPHipBlend or self.SPLastOffset ~= self.ViewModelOffset then
+            self.SPLastOffset = self.ViewModelOffset
+            self.SPHipBlend = hipBlend
             self.SPCrouchBlend = blend
             self.ViewModelOffsetAng = Angle(0, 0, self.CrouchRoll * blend)
-            self.ViewModelOffsetPos = self.Offset * blend
+            self.ViewModelOffsetPos = self.ViewModelOffset * hipBlend + self.Offset * blend
         end
 
         self.ForegripParent = ready and hip and self.SPSprintGrip and "sprint" or "normal"
@@ -246,11 +283,20 @@ function SWEP:FireBullet(damage, cone, clump, count)
 
     -- Spend once before damage hooks can kill the target or reset the weapon.
     self:ConsumeLock()
-    target:DispatchTraceAttack(info, {
-        Entity = target, Hit = true, HitGroup = HITGROUP_HEAD,
-        StartPos = origin, HitPos = aimPoint, HitNormal = -direction,
-        Normal = direction, Fraction = 1
-    }, direction)
+    if target:GetClass() == "cw_grenade_thrown" then
+        target:Fuse(0)
+    elseif target:GetClass() == "npc_grenade_frag" then
+        target:Fire("SetTimer", "0", 0)
+    else
+        target:DispatchTraceAttack(info, {
+            Entity = target, Hit = true, HitGroup = HITGROUP_HEAD,
+            StartPos = origin, HitPos = aimPoint, HitNormal = -direction,
+            Normal = direction, Fraction = 1
+        }, direction)
+    end
+
+
+
 
     local tracer = EffectData()
     tracer:SetStart(origin)
@@ -260,3 +306,4 @@ function SWEP:FireBullet(damage, cone, clump, count)
     tracer:SetScale(5000)
     util.Effect("Tracer", tracer, true, true)
 end
+

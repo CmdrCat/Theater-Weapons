@@ -4,11 +4,15 @@ local red = Color(255, 77, 57)
 local white = Color(255, 255, 255)
 local dark = Color(4, 16, 25, 210)
 
+net.Receive("CW_SP_Cue", function()
+    surface.PlaySound(net.ReadBool() and "weapons/cw_smartpistol/servo.wav" or "weapons/cw_smartpistol/lock.wav")
+end)
+
 net.Receive("CW_SP_Tracks", function()
     local weapon, tracks = net.ReadEntity(), {}
     for i = 1, net.ReadUInt(4) do
         tracks[i] = {ent = net.ReadEntity(), progress = net.ReadFloat(), updated = net.ReadFloat(), rate = net.ReadFloat(),
-            required = net.ReadUInt(2), spent = net.ReadUInt(2)}
+            required = net.ReadUInt(4), spent = net.ReadUInt(4)}
     end
     if IsValid(weapon) then weapon.SPTracks = tracks end
 end)
@@ -20,7 +24,7 @@ end
 function SWEP:GetReadyTarget()
     if not self:TrackingEnabled() then return end
     for _, t in ipairs(self.SPTracks or {}) do
-        if IsValid(t.ent) and progressAt(t) >= t.required then return t.ent end
+        if IsValid(t.ent) and math.floor(progressAt(t)) > t.spent then return t.ent end
     end
 end
 
@@ -29,8 +33,6 @@ local function rect(x,y,w,h,color)
     surface.DrawRect(math.floor(x), math.floor(y), math.floor(w), math.floor(h))
 end
 
--- The vertical rails mark the tracking limits. The sloped tips extend
--- beyond the window so the top and bottom stay open around targets.
 local dim = Color(74, 98, 112, 155)
 local function drawFrame(x, y, w, h, tint, ammo)
     local step = math.Clamp(h * 0.135, 9, 15)
@@ -179,9 +181,10 @@ function SWEP:DrawHUD()
     local edge = (EyePos() + ang:Forward()*100 + ang:Right()*100*math.tan(math.rad(self.TrackYaw))
         + ang:Up()*100*math.tan(math.rad(self.TrackPitch))):ToScreen()
     local w,h = math.abs(edge.x-x), math.abs(edge.y-y)
+    local scale = self.HUDScale or 1
     -- Ignore any outstanding networked locks while the magazine is empty.
     if empty then
-        drawFrame(x, y, w, h, white, 0)
+        drawFrame(x, y, w * scale, h * scale, white, 0)
         rect(x-2,y-2,4,4,dark)
         rect(x-1,y-1,2,2,white)
         return
@@ -193,32 +196,25 @@ function SWEP:DrawHUD()
         mx, my = origin.x, origin.y
     end
     for _, t in ipairs(self.SPTracks or {}) do
-        if IsValid(t.ent) and t.ent:Health() > 0 then
+        if IsValid(t.ent) and (t.ent:Health() > 0 or self:IsSmartProjectile(t.ent)) then
             local p = self:SmartAimPoint(t.ent):ToScreen()
             if p.visible and math.abs(p.x-x) <= w+4 and math.abs(p.y-y) <= h+4 then
                 local progress = progressAt(t)
-                local locked = progress >= t.required
+                local marks = math.floor(progress) - t.spent
+                local locked = marks > 0
                 local col = locked and red or amber
                 local r = math.Clamp(h * 0.105, 9, 18) + (1-progress/t.required)*8
-                if locked then ready = ready + t.required - t.spent else waiting = waiting + 1 end
+                if locked then ready = ready + marks else waiting = waiting + 1 end
                 drawLink(mx, my, p.x, p.y, r, col, locked)
                 surface.DrawCircle(p.x, p.y, r+1, dark)
                 surface.DrawCircle(p.x, p.y, r, col)
                 rect(p.x-2,p.y-2,4,4,col)
-                local left = p.x - t.required*4 + 1
-                for j = 1,t.required do
-                    local ox = left+(j-1)*8
-                    rect(ox-1,p.y+r+3,8,4,dark)
-                    if j > t.spent then
-                        rect(ox,p.y+r+4,6*math.Clamp(progress-j+1,0,1),2,col)
-                    end
-                end
             end
         end
     end
 
     local tint = ready > 0 and red or (waiting > 0 and amber or cyan)
-    drawFrame(x, y, w, h, tint, self:Clip1())
+    drawFrame(x, y, w * scale, h * scale, tint, self:Clip1())
     rect(x-2,y-2,4,4,dark)
     rect(x-1,y-1,2,2,white)
 end

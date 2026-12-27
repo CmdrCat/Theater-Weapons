@@ -127,7 +127,9 @@ SWEP.Attachments = {[1] = {header = "Optic", offset = {600, -100},  atts = {"md_
 [2] = {header = "Muzzle", offset = {-600, -300}, atts = {"md_csgo_silencer_ballistic"}},
 [3] = {header = "Underbarrel", offset = {-425, 250}, atts = {"doi_atow_bipodremove"}},
 [4] = {header = "Skins", offset = {1300, 400}, atts = {"md_skinburger", "md_skincheckered", "md_skindonut", "md_skinmicrochip", "md_skinmosaic", "md_skinnoir","md_skinrunes", "md_skinyellowjacket"}},
-["+reload"] = {header = "Ammo", offset = {-250, 700}, atts = {"am_416barrett"/*, "am_raufoss"*/}}}
+["+reload"] = {header = "Ammo", offset = {-250, 700}, atts = {"am_416barrett", 
+--"am_raufoss"
+}}}
 
 SWEP.Animations = {fire = {"shoot"},
 	reload = "reload",
@@ -256,12 +258,12 @@ function SWEP:IndividualThink()
 	self.DamageFallOff = ((self.DamageFallOff - .084))
 	end
 
-	/*
+	
 	if self.ActiveAttachments.am_raufoss then
 	self.EffectiveRange = ((self.EffectiveRange - 162 * 39.37))
 	self.DamageFallOff = ((self.DamageFallOff + .06))
 	end
-	*/
+	
 end
 
 function SWEP:Holster(wep)

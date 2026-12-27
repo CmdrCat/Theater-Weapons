@@ -13,7 +13,7 @@ att.statModifiers = {}
 if CLIENT then
     att.displayIcon = surface.GetTextureID("atts/cw_hdr_scope")
     att.description = {
-        {t = "Provides 6x magnification.", c = CustomizableWeaponry.textColors.POSITIVE},
+        {t = "Provides 12x magnification.", c = CustomizableWeaponry.textColors.POSITIVE},
         {t = "Narrows peripheral vision.", c = CustomizableWeaponry.textColors.NEGATIVE}
     }
     local path = "models/weapons/mw/hdr/"
@@ -24,6 +24,7 @@ if CLIENT then
     local lensPath = path .. "lense_rt"
     local rear = Material(lensPath)
 
+   
     local function setLayers(vm, live)
         if not IsValid(vm) or vm.HDRFrontLens == live then return end
         vm:SetSubMaterial(1, live and lensPath or nil)
@@ -105,6 +106,14 @@ if CLIENT then
         setLayers(self.CW_VM, false)
         self.HDRLensAlpha = nil
         rear:SetTexture("$basetexture", cover)
+    end
+else
+    function att:attachFunc()
+        self:SetNWBool("CW_HDRScoped", true)
+    end
+
+    function att:detachFunc()
+        self:SetNWBool("CW_HDRScoped", false)
     end
 end
 
