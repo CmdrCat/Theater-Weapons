@@ -1598,9 +1598,9 @@ function SWEP:Think()
 									self.dt.State = CW_IDLE
 									
 									if not self.ReloadDelay then
-										self:SetNextPrimaryFire(CT + 0.3)
-										self:SetNextSecondaryFire(CT + 0.3)
-										self.ReloadWait = CT + 0.3
+										self:SetNextPrimaryFire(math.max(self:GetNextPrimaryFire(), CT + 0.3))
+										self:SetNextSecondaryFire(math.max(self:GetNextSecondaryFire(), CT + 0.3))
+										self.ReloadWait = math.max(self.ReloadWait or 0, CT + 0.3)
 									end
 								end
 							end
@@ -1620,9 +1620,9 @@ function SWEP:Think()
 				if CT > self.FromActionToNormalWait then
 					if self.dt.State ~= CW_IDLE and self.dt.State ~= CW_AIMING and self.dt.State ~= CW_CUSTOMIZE then
 						self.dt.State = CW_IDLE
-						self:SetNextPrimaryFire(CT + 0.3)
-						self:SetNextSecondaryFire(CT + 0.3)
-						self.ReloadWait = CT + 0.3
+						self:SetNextPrimaryFire(math.max(self:GetNextPrimaryFire(), CT + 0.3))
+						self:SetNextSecondaryFire(math.max(self:GetNextSecondaryFire(), CT + 0.3))
+						self.ReloadWait = math.max(self.ReloadWait or 0, CT + 0.3)
 					end
 				end
 			end

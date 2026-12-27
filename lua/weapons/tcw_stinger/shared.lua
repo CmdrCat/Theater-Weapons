@@ -28,6 +28,8 @@ if CLIENT then
 	SWEP.PosBasedMuz = false
 	SWEP.SnapToGrip = true
 	SWEP.SightWithRail = true
+
+	SWEP.DrawTraditionalWorldModel = false
 	
 	SWEP.Shell = ""
 	SWEP.ShellScale = .5
@@ -185,8 +187,8 @@ SWEP.ViewModelFlip	= false
 SWEP.ViewModel		= "models/zeron/v_stisaac.mdl"
 SWEP.WorldModel		= "models/zeron/w_stisaac.mdl"
 SWEP.WM				= "models/zeron/w_stisaac.mdl"
-SWEP.WMPos = Vector(0, 0, 0)
-SWEP.WMAng = Vector(0, 0, 0)
+SWEP.WMPos = Vector(-3.7, -0.8, 5.5)
+SWEP.WMAng = Vector(168, 90, 0)
 
 SWEP.Spawnable			= true
 SWEP.AdminSpawnable		= true
