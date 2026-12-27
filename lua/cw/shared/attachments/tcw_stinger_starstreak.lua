@@ -12,7 +12,7 @@ att.LaserPosAdjust = Vector(6.35, 15, 1.8)
 att.LaserAngAdjust = Angle(-17.9, -1.4, 0)
 
 if CLIENT then
-	att.displayIcon = surface.GetTextureID("atts/cgi")
+	att.displayIcon = surface.GetTextureID("atts/mw3")
 	att.reticle = "cw2/reticles/aim_reticule"
 	local laserBeam = Material("sprites/physbeam")
 	local laserDot = Material("sprites/glow04_noz")
@@ -20,8 +20,9 @@ if CLIENT then
 	att.description = {
 		[1] = {t = "Laser-guided, semi-automatic conversion", c = CustomizableWeaponry.textColors.COSMETIC},
 		[2] = {t = "Aim down sights near valid targets for assisted guidance", c = CustomizableWeaponry.textColors.COSMETIC},
-		[3] = {t = "Blast damage decreased to 100", c = CustomizableWeaponry.textColors.NEGATIVE},
-		[4] = {t = "Missile velocity decreased to decreased to 28.58 M/s", c = CustomizableWeaponry.textColors.NEGATIVE}
+		[3] = {t = "Increases capacity to 10 rounds", c = CustomizableWeaponry.textColors.POSITIVE},
+		[4] = {t = "Blast damage decreased to 100", c = CustomizableWeaponry.textColors.NEGATIVE},
+		[5] = {t = "Missile velocity decreased to decreased to 28.58 M/s", c = CustomizableWeaponry.textColors.NEGATIVE}
 	}
 
 	function att:elementRender()
@@ -124,6 +125,8 @@ function att:attachFunc()
 		self.StarstreakOriginalAuto = self.Primary.Auto
 	end
 
+	self.PrintName = "Starstreak"
+	self.Trivia = {text = "The Starstreak is a special laser-guided variant, which was used by SAS operators to engage a large number of Inner Circle aircraft.", x = -310, y = -500}
 	self.Primary.ClipSize = 10
 	self.Primary.ClipSize_Orig = 10
 	self.Primary.Automatic = false
@@ -138,6 +141,8 @@ function att:attachFunc()
 end
 
 function att:detachFunc()
+	self.PrintName = "FIM-92 Stinger"
+	self.Trivia = {text = "One of the most recognizable anti-air missile launchers, the FIM-92 Stinger is highly effective, with a lengthy history to back it up.", x = -300, y = -500}
 	self.FireModes = self.StarstreakOriginalFireModes or {"single", "safe"}
 	self.Primary.ClipSize = self.StarstreakOriginalClipSize or self.Primary.ClipSize_ORIG_REAL
 	self.Primary.ClipSize_Orig = self.StarstreakOriginalClipSizeOrig or self.Primary.ClipSize_ORIG_REAL

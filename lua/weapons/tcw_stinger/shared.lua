@@ -95,7 +95,7 @@ if CLIENT then
 		10
 	}
 	
-	SWEP.Trivia = {text = "The integrated scope has adjustable zoom.", x = -1000, y = -1050}
+	SWEP.Trivia = {text = "One of the most recognizable anti-air missile launchers, the FIM-92 Stinger is highly effective, with a lengthy history to back it up.", x = -300, y = -500}
 
 end
 

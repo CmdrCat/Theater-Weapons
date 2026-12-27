@@ -180,7 +180,7 @@ function CustomizableWeaponry.preset:save(name)
 	
 	-- get attachments that are installed on the weapon and add them to the table for saving
 	-- subtract by one since when the attachment check loop begins, it increments the 'position' value by 1
-	for k, v in pairs(self.Attachments) do
+	for k, v in pairs(self.Attachments or {}) do
 		if v.last and v.last > 0 then
 			data[k] = v.last
 		end
@@ -200,7 +200,7 @@ function CustomizableWeaponry.preset:save(name)
 	local colors = {}
 	
 	-- save active sight colors
-	for k, v in pairs(self.SightColors) do
+	for k, v in pairs(self.SightColors or {}) do
 		if v.last > 1 then
 			colors[k] = v.last
 			canWriteColors = true
