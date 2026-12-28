@@ -79,19 +79,19 @@ if CLIENT then
 			model = "models/zeron/att_t10_vm_p18_la_stisaac_rec_scope.mdl",
 			bone = "tag_scope",
 			rel = "",
-			pos = Vector(-0.1, 1.2, -2.33),
+			pos = Vector(-0, 1.2, -2.32),
 			angle = Angle(0, -90, 0),
 			size = Vector(1, 1, 1)
 		}
 	}
 
 	SWEP.AttachmentModelsWM = {
-		cigma_scope = {
+		["tcw_ff15stinger"] = {
 			model = "models/zeron/att_t10_vm_p18_la_stisaac_rec_scope.mdl",
-			bone = "tag_sight",
+			bone = "tag_scope",
 			rel = "",
-			pos = Vector(-0.1, 1.2, -2.33),
-			angle = Angle(0, -90, 0),
+			pos = Vector(0, 0, 0),
+			angle = Angle(0, 0, 0),
 			size = Vector(1, 1, 1)
 		}
 	}
@@ -339,6 +339,7 @@ if CLIENT then
 	
 	local old, x, y, ang
 	local reticle = surface.GetTextureID("zeron/reticles/stisaac_reticle")
+	local reticleCenterX, reticleCenterY = 0.429, 0.404
 
 	local lens = surface.GetTextureID("cw2/gui/lense")
 	local lensMat = Material("cw2/gui/lense")
