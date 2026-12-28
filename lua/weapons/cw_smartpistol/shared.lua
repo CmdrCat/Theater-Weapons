@@ -8,6 +8,7 @@ include("sh_sounds.lua")
 SWEP.Base = "cw_base"
 SWEP.Category = "TCW - Pistols"
 SWEP.PrintName = "Smart Pistol MK3"
+
 SWEP.Spawnable = true
 SWEP.AdminSpawnable = true
 SWEP.Slot = 1
@@ -28,18 +29,19 @@ SWEP.AttachmentModelsVM = {}
 SWEP.IronsightPos = Vector(0, 4, 0)
 SWEP.IronsightAng = Vector(0, 0, 0)
 SWEP.FireModes = {"auto", "semi", "safe"}
-SWEP.Primary.Ammo = "9x19MM"
+SWEP.Primary.Ammo = ".45 ACP"
 SWEP.Primary.ClipSize = 12
-SWEP.Primary.DefaultClip = 60
+SWEP.Primary.DefaultClip = 84
 SWEP.Primary.Automatic = true
-SWEP.Chamberable = false
-SWEP.Damage = 34
+SWEP.Chamberable = true
+SWEP.Damage = 39
 SWEP.Shots = 1
 SWEP.FireDelay = 0.16
 SWEP.ADSFireDelay = 60 / 780
 SWEP.Recoil = 0.9
 SWEP.HipSpread = 0.025
 SWEP.AimSpread = 0.001
+SWEP.ClumpSpread = nil
 SWEP.VelocitySensitivity = 1
 SWEP.MaxSpreadInc = 0.055
 SWEP.SpreadPerShot = 0.008
@@ -62,6 +64,12 @@ SWEP.Animations = {
     fire = {"fire", "fire2"}, iron_fire = {"iron_fire", "iron_fire2"},
     reload = "reload", reload_empty = "reload_empty"
 }
+
+SWEP.bulletCallback = function( att, tr, dmg )
+	if tr.HitGroup == HITGROUP_HEAD then
+		dmg:ScaleDamage( 1.5 / 1.2 ) -- 1.2 multiplied by this value is the resulting multiplier
+	end
+end
 
 SWEP.AttachmentModelsVM = {["md_insight_x2"] = { type = "Model", model = "models/cw2/attachments/pistollaser.mdl", bone = "def_c_base", pos = Vector(0, -1, 5), angle = Angle(-90, 0, -90), size = Vector(0.2, 0.09, 0.09), bodygroups = {[1] = 1}}}
 SWEP.Attachments = {[1] = {header = "Laser", offset = {-625, 200}, atts = {"md_insight_x2"}},
@@ -167,12 +175,15 @@ if CLIENT then
     SWEP.MuzzleEffect = "muzzleflash_pistol"
     SWEP.MuzzleAttachmentName = "1"
     SWEP.Shell = "smallshell"
-    SWEP.ShellScale = 0.8
+	SWEP.ShellScale = 0.7
     SWEP.DrawTraditionalWorldModel = false
     SWEP.WM = SWEP.WorldModel
     SWEP.WMPos = Vector(1.5, 4.82, -1.43)
     SWEP.WMAng = Vector(-10, 0, 180)
     SWEP.CrosshairEnabled = false
+
+    SWEP.EffectiveRange_Orig = 20 *39.37
+    SWEP.DamageFallOff_Orig = .45
 
     -- RE45 left arm and finger bones are independent roots. Translate them
     -- together so the support hand drops out of view without stretching.
@@ -261,6 +272,8 @@ else
     include("sv_targeting.lua")
 end
 
+local serverTargetingThink = SERVER and SWEP.IndividualThink or nil
+
 -- CW2 calls this once per shot before it subtracts ammunition.
 function SWEP:FireBullet(damage, cone, clump, count)
     local target, aimPoint = self:GetReadyTarget()
@@ -307,3 +320,137 @@ function SWEP:FireBullet(damage, cone, clump, count)
     util.Effect("Tracer", tracer, true, true)
 end
 
+function SWEP:IndividualThink()
+    self.EffectiveRange = 20 * 39.37
+    self.DamageFallOff = 0.45
+    self.ClumpSpread_Orig = nil
+
+    self.bulletCallback = function( att, tr, dmg )
+	    if tr.HitGroup == HITGROUP_HEAD then
+		    dmg:ScaleDamage( 1.5 / 2 ) -- 2 multiplied by this value is the resulting multiplier
+	    end
+    end
+
+    if self.ActiveAttachments.am_magnum then
+	self.EffectiveRange = ((self.EffectiveRange * 1.15))
+    end
+    if self.ActiveAttachments.am_matchgrade then
+	self.DamageFallOff = ((self.DamageFallOff * 0.5))
+    end
+    if self.ActiveAttachments.am_atow_lowvel then
+	self.DamageFallOff = ((self.DamageFallOff * 1.2))
+    end
+    if self.ActiveAttachments.am_atow_heavy then
+	self.EffectiveRange = ((self.EffectiveRange * 1.1))
+	self.DamageFallOff = ((self.DamageFallOff * 0.925))
+    end
+
+    if serverTargetingThink then
+        serverTargetingThink(self)
+    end
+end
+
+function SWEP:Holster(wep)
+	-- can't switch if neither the weapon we want to switch to or the wep we're trying to switch to are not valid
+	if not IsValid(wep) and not IsValid(self.SwitchWep) then
+		self.SwitchWep = nil
+		return false
+	end
+	
+	local CT = CurTime()
+	
+	-- can't holster if we have a global delay on the weapon
+	if CT < self.GlobalDelay or CT < self.HolsterWait then
+		self.dt.HolsterDelay = CurTime() + self.HolsterTime
+		self.dt.State = CW_HOLSTER_START
+		self.dt.HolsterDelay = 0
+	end
+	
+	if self.dt.HolsterDelay ~= 0 and CT < self.dt.HolsterDelay then
+		return false
+	end
+	
+	-- can't holster if there are sequenced actions
+	if #self._activeSequences > 0 then
+		return false
+	end
+	
+	if self.ReloadDelay then
+		self.dt.HolsterDelay = CurTime() + self.HolsterTime
+		self.dt.State = CW_HOLSTER_START
+		self.dt.HolsterDelay = 0
+	end
+	
+	if self.dt.State ~= CW_HOLSTER_START then
+		self.dt.HolsterDelay = CurTime() + self.HolsterTime
+	end
+	
+	self.dt.State = CW_HOLSTER_START
+	
+	-- if holster sequence is over, let us select the desired weapon
+	if self.SwitchWep and self.dt.State == CW_HOLSTER_START and CurTime() > self.dt.HolsterDelay then
+		self.dt.State = CW_IDLE
+		self.dt.HolsterDelay = 0
+		
+		return true
+	end
+	
+	-- if it isn't, make preparations for it
+	self.ShotgunReloadState = 0
+	self.ReloadDelay = nil
+	
+	if self:filterPrediction() then
+		if self.holsterSound then -- quick'n'dirty prediction fix
+			self:EmitSound("CW_HOLSTER", 70, 100)
+			self.holsterSound = false
+			
+			if IsFirstTimePredicted() then
+				if self.holsterAnimFunc then
+					self:holsterAnimFunc()
+				else
+					if self.Animations.holster then
+						self:sendWeaponAnim("holster")
+					end
+				end
+			end
+		end
+	end
+	
+	self.SwitchWep = wep
+	self.SuppressTime = nil
+	
+	if self.dt.M203Active then
+		if SERVER and SP then
+			SendUserMessage("CW20_M203OFF", self.Owner)
+		end
+		
+		if CLIENT then
+			self:resetM203Anim()
+		end
+	end
+
+	self.dt.M203Active = false
+end
+
+local simpleTextColor = Color(255, 210, 0, 255)
+local mod = 25
+
+function SWEP:DrawWeaponSelection(x, y, wide, tall, alpha)
+	if self.SelectIcon then
+		surface.SetTexture(self.SelectIcon)
+		
+		wide = wide - mod
+		
+		x = x + (mod / 2)
+		y = y + (mod / 4) + (wide / 8)
+		
+		surface.SetDrawColor(255, 255, 255, alpha)
+		
+		surface.DrawTexturedRect(x, y, wide, (wide / 2))
+	else
+		simpleTextColor.a = alpha
+		draw.SimpleText(self.IconLetter, self.SelectFont, x + wide / 2, y + tall * 0.2, simpleTextColor, TEXT_ALIGN_CENTER)
+	end
+end
+
+/*/

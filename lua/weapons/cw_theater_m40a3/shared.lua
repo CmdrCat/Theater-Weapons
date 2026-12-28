@@ -195,7 +195,6 @@ SWEP.RunHoldType = "passive"
 SWEP.FireModes = {"bolt"}
 SWEP.Base = "cw_base"
 SWEP.Category = "TCW - Sniper Rifles"
-SWEP.SubCategory = "Sniper Rifles"
 
 SWEP.Author			= "reshed"
 SWEP.Contact		= ""

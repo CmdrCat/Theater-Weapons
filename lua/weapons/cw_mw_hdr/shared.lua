@@ -20,11 +20,14 @@ SWEP.UseHands = true
 SWEP.ViewModel = "models/weapons/c_mw_hdr.mdl"
 SWEP.WorldModel = "models/weapons/w_combine_sniper.mdl"
 
+CustomizableWeaponry:registerAmmo("12.7x108MM", "12.7x108MM Rounds", 12.7, 108)
+
 SWEP.BackupSights = {
-["md_hdr_scope"] =  {[1] = Vector(-9,3.5,0), [2] = Vector(0,0,-55)}
+["md_hdr_scope"] =  {[1] = Vector(-9,10,0.5), [2] = Vector(0,0,-55)}
 	}
 
 if CLIENT then
+
     SWEP.HDRScopePos = Vector(-5.3185, -11, -0.10)
     SWEP.HDRScopeAng = Vector(0, 0, -8.441)
     SWEP.HDRScopeMountOffset = Vector(0, 0, 0)
@@ -43,10 +46,10 @@ if CLIENT then
         surface.DrawTexturedRect(x + (wide - w) / 2, y + (tall - h) / 2, w, h)
     end
 
-    SWEP.MuzzleEffect = "muzzleflash_SR25"
+    SWEP.MuzzleEffect = "muzzle_center_M82"
     SWEP.MuzzleAttachmentName = "muzzle"
     SWEP.PosBasedMuz = true
-    SWEP.ShellScale = 1.2
+    SWEP.ShellScale = 1.14
     SWEP.SightWithRail = false
     SWEP.AimBreathingEnabled = false
     SWEP.FullAimViewModelRecoil = false
@@ -57,6 +60,10 @@ if CLIENT then
         hdr_iron = {type = "Model", model = "models/weapons/c_mw_hdr_iron.mdl",
             bone = "tag_sling", pos = Vector(), angle = Angle()}
     }
+
+    SWEP.CustomizationMenuScale = 0.025
+
+    SWEP.Trivia = {text = "\"Protect her with your life, she will do the same for you.\" - Hadir", x = 100, y = -500}
 
     local function position(ent, name, offset, angles)
         local id = ent:LookupBone(name)
@@ -117,18 +124,18 @@ if CLIENT then
 end
 
 SWEP.Attachments = {
-    {header = "Sight", offset = {800, -450}, atts = {"md_hdr_scope"}},
-    ["+reload"] = {header = "Ammo", offset = {-500, 500},
+    {header = "Sight", offset = {1400, -50}, atts = {"md_hdr_scope"}},
+    ["+reload"] = {header = "Ammo", offset = {-700, 400},
         atts = {"am_magnum", "am_matchgrade", "am_atow_lowvel", "am_atow_heavy", "am_atow_ap", "am_raufoss"}}
 }
 
 SWEP.FireModes = {"bolt"}
 SWEP.Primary.ClipSize = 5
-SWEP.Primary.DefaultClip = 40
+SWEP.Primary.DefaultClip = 45
 SWEP.Primary.Automatic = false
-SWEP.Primary.Ammo = ".338 Lapua"
-SWEP.Chamberable = false
-SWEP.SpeedDec = 50
+SWEP.Primary.Ammo = "12.7x108MM"
+SWEP.Chamberable = true
+SWEP.SpeedDec = 100
 SWEP.FireDelay = 1.95
 SWEP.UseSuppressedSound = false
 SWEP.FireSoundSuppressed = "CW_HDR_SUPPRESSED"
@@ -144,7 +151,7 @@ SWEP.MaxSpreadInc = 0.1
 SWEP.SpreadPerShot = 0.0002
 SWEP.SpreadCooldown = 0.0005
 SWEP.Shots = 1
-SWEP.Damage = 112
+SWEP.Damage = 200
 SWEP.DeployTime = 41 / 30
 SWEP.ReloadSpeed = 1
 SWEP.ReloadTime = 2.9
@@ -181,16 +188,15 @@ function SWEP:fireAnimFunc()
     end)
 end
 
-SWEP.EffectiveRange_Orig = 300 * 39.37
-SWEP.DamageFallOff_Orig = 0.1
+SWEP.EffectiveRange_Orig = 5 * 39.37
+SWEP.DamageFallOff_Orig = 0.15
+
+
 function SWEP:IndividualThink()
+    self.EffectiveRange = 5 * 39.37
+    self.DamageFallOff = 0.15
+
     local active = self.ActiveAttachments
-    if self.ActiveAttachments.am_raufoss then
-	self.EffectiveRange = ((self.EffectiveRange - 162 * 39.37))
-	self.DamageFallOff = ((self.DamageFallOff + .06))
-	end
-    self.EffectiveRange = self.EffectiveRange_Orig
-    self.DamageFallOff = self.DamageFallOff_Orig
     if active.am_magnum then self.EffectiveRange = self.EffectiveRange * 1.15 end
     if active.am_matchgrade then self.DamageFallOff = self.DamageFallOff * 0.5 end
     if active.am_atow_lowvel then self.DamageFallOff = self.DamageFallOff * 1.2 end
@@ -229,3 +235,108 @@ function SWEP:DrawWorldModel()
     self:SetRenderAngles(ang)
     self:DrawModel()
 end
+
+function SWEP:Holster(wep)
+	-- can't switch if neither the weapon we want to switch to or the wep we're trying to switch to are not valid
+	if not IsValid(wep) and not IsValid(self.SwitchWep) then
+		self.SwitchWep = nil
+		return false
+	end
+	
+	local CT = CurTime()
+	
+	-- can't holster if we have a global delay on the weapon
+	if CT < self.GlobalDelay or CT < self.HolsterWait then
+		self.dt.HolsterDelay = CurTime() + self.HolsterTime
+		self.dt.State = CW_HOLSTER_START
+		self.dt.HolsterDelay = 0
+	end
+	
+	if self.dt.HolsterDelay ~= 0 and CT < self.dt.HolsterDelay then
+		return false
+	end
+	
+	-- can't holster if there are sequenced actions
+	if #self._activeSequences > 0 then
+		return false
+	end
+	
+	if self.ReloadDelay then
+		self.dt.HolsterDelay = CurTime() + self.HolsterTime
+		self.dt.State = CW_HOLSTER_START
+		self.dt.HolsterDelay = 0
+	end
+	
+	if self.dt.State ~= CW_HOLSTER_START then
+		self.dt.HolsterDelay = CurTime() + self.HolsterTime
+	end
+	
+	self.dt.State = CW_HOLSTER_START
+	
+	-- if holster sequence is over, let us select the desired weapon
+	if self.SwitchWep and self.dt.State == CW_HOLSTER_START and CurTime() > self.dt.HolsterDelay then
+		self.dt.State = CW_IDLE
+		self.dt.HolsterDelay = 0
+		
+		return true
+	end
+	
+	-- if it isn't, make preparations for it
+	self.ShotgunReloadState = 0
+	self.ReloadDelay = nil
+	
+	if self:filterPrediction() then
+		if self.holsterSound then -- quick'n'dirty prediction fix
+			self:EmitSound("CW_HOLSTER", 70, 100)
+			self.holsterSound = false
+			
+			if IsFirstTimePredicted() then
+				if self.holsterAnimFunc then
+					self:holsterAnimFunc()
+				else
+					if self.Animations.holster then
+						self:sendWeaponAnim("holster")
+					end
+				end
+			end
+		end
+	end
+	
+	self.SwitchWep = wep
+	self.SuppressTime = nil
+	
+	if self.dt.M203Active then
+		if SERVER and SP then
+			SendUserMessage("CW20_M203OFF", self.Owner)
+		end
+		
+		if CLIENT then
+			self:resetM203Anim()
+		end
+	end
+
+	self.dt.M203Active = false
+end
+
+local simpleTextColor = Color(255, 210, 0, 255)
+local mod = 25
+
+function SWEP:DrawWeaponSelection(x, y, wide, tall, alpha)
+	if self.SelectIcon then
+		surface.SetTexture(self.SelectIcon)
+		
+		wide = wide - mod
+		
+		x = x + (mod / 2)
+		y = y + (mod / 4) + (wide / 8)
+		
+		surface.SetDrawColor(255, 255, 255, alpha)
+		
+		surface.DrawTexturedRect(x, y, wide, (wide / 2))
+	else
+		simpleTextColor.a = alpha
+		draw.SimpleText(self.IconLetter, self.SelectFont, x + wide / 2, y + tall * 0.2, simpleTextColor, TEXT_ALIGN_CENTER)
+	end
+end
+
+/*/

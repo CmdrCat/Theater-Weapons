@@ -14,6 +14,7 @@ if CLIENT then
     att.displayIcon = surface.GetTextureID("atts/cw_hdr_scope")
     att.description = {
         {t = "Provides 12x magnification.", c = CustomizableWeaponry.textColors.POSITIVE},
+        {t = "Can Tac Stance. Double-tap use key to toggle.", c = CustomizableWeaponry.textColors.POSITIVE},
         {t = "Narrows peripheral vision.", c = CustomizableWeaponry.textColors.NEGATIVE}
     }
     local path = "models/weapons/mw/hdr/"

@@ -144,7 +144,6 @@
     SWEP.FireModes = {"auto", "2burst", "semi"}
     SWEP.Base = "cw_base"
     SWEP.Category = "TCW - Submachine Guns"
-    SWEP.SubCategory = "Submachine Guns"
 
     SWEP.Author = "reshed"
 

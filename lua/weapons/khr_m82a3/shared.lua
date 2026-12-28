@@ -260,8 +260,8 @@ function SWEP:IndividualThink()
 
 	
 	if self.ActiveAttachments.am_raufoss then
-	self.EffectiveRange = ((self.EffectiveRange - 162 * 39.37))
-	self.DamageFallOff = ((self.DamageFallOff + .06))
+	self.EffectiveRange = ((self.EffectiveRange * 4/85))
+	self.DamageFallOff = ((self.DamageFallOff * 10/7))
 	end
 	
 end

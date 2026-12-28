@@ -7,8 +7,7 @@ att.statModifiers = {FireDelayMult = 122 / 253}
 
 if CLIENT then
 	att.displayIcon = surface.GetTextureID("atts/cecilia")
-	att.description = {[1] = {t = "Eliminating a player charges Resilient Mind", c = CustomizableWeaponry.textColors.POSITIVE},
-				  	   [2] = {t = "Resilient Mind: After reloading, gain 20 armor", c = CustomizableWeaponry.textColors.FIRE}}
+	att.description = {[1] = {t = "Resilient Mind: After reloading, gain 20 armor", c = CustomizableWeaponry.textColors.FIRE}}
 end
 
 function att:attachFunc()
@@ -17,7 +16,6 @@ function att:attachFunc()
 	self.FireSoundSuppressed = "CW_SCARL_FIRE_SUPPRESSED"
 	self.Trivia = {text = "Even the finest mediators and negotiators need security in the worst of times.", x = 0, y = -800}
 
-	self.AbilityCharged = false
 	self.CeciliaOriginalThink = self.IndividualThink
 
 	self.IndividualThink = function(wep)
@@ -34,41 +32,11 @@ function att:attachFunc()
         if wep.CeciliaReloading then
             wep.CeciliaReloading = false
 
-            if owner:Armor() < 100 then
-				if wep.AbilityCharged then
-                	owner:SetArmor(math.min(owner:Armor() + 20, 100))
-					wep.AbilityCharged = false
-				end
+            if SERVER and IsValid(owner) and owner:IsPlayer() and owner:Armor() < 100 then
+				owner:SetArmor(math.min(owner:Armor() + 20, 100))
             end
         end
 	end
-
-	if SERVER then
-        self.CeciliaOnKilled = function(attacker, victim, inflictor)
-            local wep = attacker:GetActiveWeapon()
-            if not IsValid(wep) or wep ~= self then
-                return
-            end
-
-            if attacker ~= owner then
-                return
-            end
-
-            wep.AbilityCharged = true
-        end
-
-        hook.Add("PlayerDeath", "CeciliaKillTrack" .. self:GetClass(), function(victim, inflictor, attacker)
-            if not IsValid(attacker) or not attacker:IsPlayer() then
-                return
-            end
-
-            local wep = attacker:GetActiveWeapon()
-            if IsValid(wep) and wep == self then
-                wep.AbilityCharged = true
-            end
-        end)
-    end
-
 end
 
 function att:detachFunc()
@@ -80,9 +48,13 @@ function att:detachFunc()
 	if self.CeciliaOriginalThink then
         self.IndividualThink = self.CeciliaOriginalThink
     end
+	if SERVER then
+		hook.Remove("PlayerDeath", "CeciliaKillTrack" .. self:GetClass())
+	end
 
 	self.CeciliaOriginalThink = nil
 	self.CeciliaReloading = nil
+	self.AbilityCharged = nil
 end
 
 CustomizableWeaponry:registerAttachment(att)

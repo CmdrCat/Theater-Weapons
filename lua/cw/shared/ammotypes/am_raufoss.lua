@@ -13,7 +13,7 @@ att.statModifiers = {
 
 if CLIENT then
 	att.displayIcon = surface.GetTextureID("atts/apammo")
-	att.description = {[1] = {t = "High-explosive .50 BMG rounds that do more damage to vehicles.", c = CustomizableWeaponry.textColors.VPOSITIVE}}
+	att.description = {[1] = {t = "High-explosive .50 caliber rounds that do more damage to vehicles.", c = CustomizableWeaponry.textColors.VPOSITIVE}}
 end
 
 function att:attachFunc()
