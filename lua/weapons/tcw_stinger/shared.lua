@@ -14,11 +14,9 @@ if CLIENT then
 	SWEP.UseHands = true
 	
 	SWEP.ZoomTextures = {{tex = surface.GetTextureID("zeron/reticles/stisaac_reticle"), offset = {0, 1}}}
-	SWEP.SelectIcon = surface.GetTextureID("VGUI/spawnicons/icon_stisaac")
-	SWEP.WepSelectIcon = SWEP.SelectIcon
-	SWEP.IconOverride = "vgui/spawnicons/icon_stisaac"
-	killicon.Add("tcw_stinger", "VGUI/spawnicons/icon_stisaac", Color(255, 0, 0, 255))
-	killicon.Add("tcw_stinger-missile", "VGUI/spawnicons/icon_stisaac", Color(255, 0, 0, 255))
+	SWEP.SelectIcon = surface.GetTextureID("vgui/stinger")
+	killicon.Add("tcw_stinger", "vgui/killicons/stinger", Color(255, 120, 40, 0))
+	killicon.Add("tcw_stinger_missile", "vgui/killicons/stinger", Color(255, 120, 40, 0))
 	SWEP.CrosshairParts = {left = true, right = true, upper = false, lower = true}
 
 	SWEP.EffectiveRange_Orig = 970.25 * 39.37
@@ -80,6 +78,17 @@ if CLIENT then
 		cigma_scope = {
 			model = "models/zeron/att_t10_vm_p18_la_stisaac_rec_scope.mdl",
 			bone = "tag_scope",
+			rel = "",
+			pos = Vector(-0.1, 1.2, -2.33),
+			angle = Angle(0, -90, 0),
+			size = Vector(1, 1, 1)
+		}
+	}
+
+	SWEP.AttachmentModelsWM = {
+		cigma_scope = {
+			model = "models/zeron/att_t10_vm_p18_la_stisaac_rec_scope.mdl",
+			bone = "tag_sight",
 			rel = "",
 			pos = Vector(-0.1, 1.2, -2.33),
 			angle = Angle(0, -90, 0),
@@ -268,6 +277,12 @@ if CLIENT then
 		if IsValid(self.WMEnt) then
 			for _, bodygroup in ipairs(self.WMEnt:GetBodyGroups()) do
 				if bodygroup.name == "tag_iff" then
+					self.WMEnt:SetBodygroup(bodygroup.id, 1)
+					break
+				end
+			end
+			for _, bodygroup in ipairs(self.WMEnt:GetBodyGroups()) do
+				if bodygroup.name == "tag_scope" then
 					self.WMEnt:SetBodygroup(bodygroup.id, 1)
 					break
 				end

@@ -157,7 +157,7 @@ SWEP.NormalHoldType = "ar2"
 SWEP.RunHoldType = "passive"
 SWEP.FireModes = {"auto", "semi"}
 SWEP.Base = "cw_base"
-SWEP.Category = "TCW - Theater Customs"
+SWEP.Category = "TCW - Assault Rifles/Carbines"
 SWEP.SubCategory = "Assault Rifles/Carbines"
 
 SWEP.Author			= "reshed"
