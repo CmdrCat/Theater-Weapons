@@ -171,7 +171,7 @@ SWEP.Primary.Ammo			= "RPG_Round"
 SWEP.FireMoveMod = 0
 SWEP.FireDelay = 60/800
 SWEP.FireSound = "CGM3_FIRE"
-SWEP.FireSoundSuppressed = "CZ75_FIRE_SUPP"
+SWEP.FireSoundSuppressed = "CGM3_FIRE"
 SWEP.Recoil = 0.025
 SWEP.FOVPerShot = 0.15
 

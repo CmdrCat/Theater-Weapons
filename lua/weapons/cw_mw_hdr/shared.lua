@@ -112,7 +112,7 @@ if CLIENT then
     end
 
     function SWEP:CreateShell()
-        if self.Owner:ShouldDrawLocalPlayer() or self.NoShells then return end
+        if self:Clip1() <= 1 or self.Owner:ShouldDrawLocalPlayer() or self.NoShells then return end
         CustomizableWeaponry.actionSequence.new(self, 27 / 30, nil, function()
             if not IsValid(self.CW_VM) then return end
             local port = self.CW_VM:GetAttachment(self.CW_VM:LookupAttachment("shell"))

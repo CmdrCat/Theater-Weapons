@@ -933,8 +933,11 @@ if CLIENT then
 		end
 		
 		local ang = self.Owner:EyeAngles() + self.Owner:GetViewPunchAngles()
-		ang.y = ang.y + self.curViewBob.y
-		ang.p = ang.p + self.curViewBob.p
+		local viewBob = self.curViewBob
+		if viewBob then
+			ang.y = ang.y + viewBob.y
+			ang.p = ang.p + viewBob.p
+		end
 		--ang.r = ang.r - self.curViewBob.r
 		
 		return ang
