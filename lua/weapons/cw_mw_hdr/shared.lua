@@ -23,6 +23,7 @@ SWEP.WorldModel = "models/weapons/w_combine_sniper.mdl"
 CustomizableWeaponry:registerAmmo("12.7x108MM", "12.7x108MM Rounds", 12.7, 108)
 
 SWEP.BackupSights = {
+["xrkonpoint"] = {[1] = Vector(-9,10,0.5), [2] = Vector(0,0, -40)},
 ["md_hdr_scope"] =  {[1] = Vector(-9,10,0.5), [2] = Vector(0,0,-55)}
 	}
 
@@ -55,8 +56,21 @@ if CLIENT then
     SWEP.FullAimViewModelRecoil = false
     SWEP.IronsightPos = Vector(-5.38, -3, 0.9)
     SWEP.IronsightAng = Vector(0.4, -0.8, -8.6)
+    
+    SWEP.POINTPos = Vector(-5.35, -3, 1)
+    SWEP.POINTAng = Vector(0.4, -0.8, -8.6)
+    
+	SWEP.ThermalPos = Vector(-5.38, -3, 0.25)
+    SWEP.ThermalAng = Vector(0.4, -0.8, -8.6)
 
     SWEP.AttachmentModelsVM = {
+    ["md_bipod"] = { type = "Model", model = "models/wystan/attachments/bipod.mdl", bone = "tag_weapon", rel = "", pos = Vector(27,0,-1.5), angle = Angle(0, 90, 0), size = Vector(1,1,1), color = Color(255, 255, 255, 0), surpresslightning = false, material = "", skin = 0, bodygroup = {[1] = 1} },
+    ["xrkonpoint"] = { type = "Model", model = "models/shared/optics/r_xrkonpoint.mdl", bone = "tag_weapon", rel = "", pos = Vector(5,0,3), angle = Angle(0,0,0), size = Vector(1, 1, 1), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
+    ["md_thermal"] = { type = "Model", model = "models/bunneh/elcan.mdl", bone = "tag_weapon", rel = "", pos = Vector(0,0.5,-4.25), angle = Angle(0, 90, 0), size = Vector(1.25,1.25,1.25), color = Color(255, 255, 255, 0), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
+    ["md_snip2_m200_heavy_muzzle_brake"] = {type = "Model", model = "models/attachments/heavy_muzzle_brake.mdl", bone = "tag_weapon", rel = "", pos = Vector(15,0,-2.45), angle = Angle(0, 90, 0), size = Vector(1.1,1.1,1.1)},
+	["md_saker222"] = { type = "Model", model = "models/cw2/attachments/556suppressor.mdl", bone = "tag_weapon", rel = "", pos = Vector(7.5,0,-3.6), angle = Angle(0, 90, 0), size = Vector(1.5,1.5,1.5), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
+	["hard20"] = { type = "Model", model = "models/shared/muzzles/r_harbinger20.mdl", bone = "tag_weapon", rel = "", pos = Vector(42.5,0,0.95), angle = Angle(0,0,0), size = Vector(1.75,1.75,1.75)},
+	
         hdr_iron = {type = "Model", model = "models/weapons/c_mw_hdr_iron.mdl",
             bone = "tag_sling", pos = Vector(), angle = Angle()}
     }
@@ -92,17 +106,34 @@ if CLIENT then
 
     function SWEP:UpdateHDRScope(enabled)
         showScope(self.CW_VM, enabled, self.HDRScopeMountOffset)
-        self:setAttachmentModelState("hdr_iron", not enabled)
+    end
+
+    local function updateIrons(wep)
+        wep:setAttachmentModelState("hdr_iron", not wep.Attachments[1].last)
+    end
+
+    function SWEP:updateAttachmentPositions()
+        updateIrons(self)
+        weapons.GetStored("cw_base").updateAttachmentPositions(self)
     end
 
     function SWEP:IndividualInitialize()
         configure(self.CW_VM)
         self:UpdateHDRScope(self.ActiveAttachments.md_hdr_scope == true)
+        updateIrons(self)
     end
 
     function SWEP:_drawAttachmentModel(data)
         local part, parent = data.ent, self.CW_VM
         if not IsValid(part) then return end
+        -- Only the irons share the rifle skeleton. CW2 positions all other models.
+        if data ~= self.AttachmentModelsVM.hdr_iron then
+            if part:GetParent() == parent then
+                part:RemoveEffects(EF_BONEMERGE)
+                part:SetParent(NULL)
+            end
+            return weapons.GetStored("cw_base")._drawAttachmentModel(self, data)
+        end
         if part:GetParent() ~= parent then
             part:SetParent(parent)
             part:AddEffects(EF_BONEMERGE)
@@ -124,9 +155,10 @@ if CLIENT then
 end
 
 SWEP.Attachments = {
-    {header = "Sight", offset = {1400, -50}, atts = {"md_hdr_scope"}},
-    ["+reload"] = {header = "Ammo", offset = {-700, 400},
-        atts = {"am_magnum", "am_matchgrade", "am_atow_lowvel", "am_atow_heavy", "am_atow_ap", "am_raufoss"}}
+    [1] = {header = "Sight", offset = {800, -450}, atts = {"md_thermal", "xrkonpoint","md_hdr_scope"}},
+    [2] = {header = "Underbarrel", offset = {1500,0}, atts= {"md_bipod"}},
+    [3] = {header = "Muzzle", offset = {1000,0}, atts= {"md_saker222", "hard20" ,"md_snip2_m200_heavy_muzzle_brake"}},
+    ["+reload"] = {header = "Ammo", offset = {-500, 500}, atts = {"am_magnum", "am_matchgrade", "am_atow_lowvel", "am_atow_heavy", "am_atow_ap", "am_raufoss"}}
 }
 
 SWEP.FireModes = {"bolt"}
@@ -338,5 +370,3 @@ function SWEP:DrawWeaponSelection(x, y, wide, tall, alpha)
 		draw.SimpleText(self.IconLetter, self.SelectFont, x + wide / 2, y + tall * 0.2, simpleTextColor, TEXT_ALIGN_CENTER)
 	end
 end
-
-/*/
