@@ -23,6 +23,9 @@ function att:attachFunc()
 	self.FrankenstenAng = Vector(0, 0, 7)
 	self.ForegripOverride = true
     self.ForegripParent = "frank"
+	self.PrintName = "FrankenSTEN-SD"
+	self.CustomizationMenuScale = 0.015 --  0.02
+	self.CustomizationMenuOffset = Vector(-1.2, -2, 0) -- right, down, backwards
 	self:setupCurrentIronsights(self.FrankIronPos, self.FrankIronAng)
 	if not self:isAttachmentActive("sights") then
 		self:updateIronsights("FrankIron")
@@ -85,6 +88,9 @@ function att:detachFunc()
     self.FrankenstenAng = nil
 	self.ForegripOverride = false
     self.ForegripParent = "none"
+	self.PrintName = "Sten Gun"
+	self.CustomizationMenuScale = 0.0165 --  0.02
+	self.CustomizationMenuOffset = Vector(0, 0, 0) -- right, down, backwards
 	self:resetSuppressorStatus()
 	self:revertToOriginalIronsights()
 	self.Chamberable = false

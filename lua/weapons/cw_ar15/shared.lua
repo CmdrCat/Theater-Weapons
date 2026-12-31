@@ -343,12 +343,10 @@ function SWEP:IndividualThink()
 		end
 	end
 
-	if self.ActiveAttachments.bg_longbarrel and self.ActiveAttachments.bg_ar15heavystock then
-		if self.ActiveAttachments.too_m4a1_50_beowulf then
-			self.PrintName = ".50 Beowulf Tactical"
-		else
-			self.PrintName = "M16A3"
-		end
+	if self.ActiveAttachments.too_m4a1_50_beowulf then
+		self.PrintName = ".50 Beowulf Tactical"
+	elseif self.ActiveAttachments.bg_longbarrel and self.ActiveAttachments.bg_ar15heavystock then
+		self.PrintName = "M16A3"
 	end
 
 	if self.ActiveAttachments.bg_precisionstock then

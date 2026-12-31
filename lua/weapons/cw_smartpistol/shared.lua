@@ -75,6 +75,7 @@ SWEP.AttachmentModelsVM = {["md_insight_x2"] = { type = "Model", model = "models
 SWEP.Attachments = {[1] = {header = "Laser", offset = {-625, 200}, atts = {"md_insight_x2"}},
 ["+reload"] = {header = "Ammo", offset = {600, -50}, atts = {"am_magnum", "am_matchgrade", "am_atow_lowvel", "am_atow_heavy", "am_atow_ap", "am_atow_riot"}}}
 
+    SWEP.Trivia = {text = "An RE-45 fell into the wrong assembly line at Lastimosa Armory, leading to the birth of the Smart Pistol MK3.", x = -550, y = -400}
 
 	SWEP.LaserPosAdjust = Vector(0.5, 0, -20)
 	SWEP.LaserAngAdjust = Angle(0, 180, 0)

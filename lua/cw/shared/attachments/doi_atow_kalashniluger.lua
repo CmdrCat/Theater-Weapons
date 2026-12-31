@@ -2,15 +2,18 @@ local att = {}
 att.name = "doi_atow_kalashniluger"
 att.displayName = "Kalishniluger"
 att.displayNameShort = "AK"
+att.SpeedDec = 5
 
-att.statModifiers = {FireDelayMult = -29 / 85,
-					 DamageMult = -3 / 26,
-					 RecoilMult = -0.25,
-					 VelocitySensitivityMult = 0.5}
+att.statModifiers = {FireDelayMult = -0.624906227,
+					 DamageMult = -0.416666667,
+					 RecoilMult = -0.3,
+					 HipSpreadMult = -0.2,
+					 VelocitySensitivityMult = 1.5}
 
 if CLIENT then
 	att.displayIcon = surface.GetTextureID("atts/khyber")
-	att.description = {[1] = {t = "Fully-automatic variant with AK furniture", c = CustomizableWeaponry.textColors.COSMETIC}
+	att.description = {[1] = {t = "Fully-automatic variant with AK furniture", c = CustomizableWeaponry.textColors.COSMETIC},
+					   [2] = {t = "Decreases damage fall off by 25%", c = CustomizableWeaponry.textColors.POSITIVE}
 					  }
 end
 
@@ -19,7 +22,12 @@ function att:attachFunc()
 	self.KalishnilugerPos = Vector(0, -6, 0)
 	self.KalishnilugerAng = Vector(0, 0, 4.698)
 	self.ForegripOverride = true
-    self.ForegripParent = "kalish"
+
+	self.CustomizePos = Vector(8, -1, 4)
+	self.CustomizeAng = Vector(15, 45, 30)
+	self.CustomizationMenuScale = 0.01
+	self.CustomizationMenuOffset = Vector(0, 1, 0)
+
 	self:setupCurrentIronsights(self.KalishnilugerIronPos, self.KalishnilugerIronAng)
 	if not self:isAttachmentActive("sights") then
 		self:updateIronsights("KalishnilugerIron")
@@ -63,8 +71,12 @@ function att:detachFunc()
 	self.KalishnilugerPos = nil
     self.KalishnilugerAng = nil
 	self.ForegripOverride = false
-    self.ForegripParent = "none"
 	self:revertToOriginalIronsights()
+
+	self.CustomizePos = self.CustomizePos_Orig
+	self.CustomizeAng = self.CustomizeAng_Orig
+	self.CustomizationMenuScale = 0.0135
+	self.CustomizationMenuOffset = Vector(0, 0, 0)
 
 	self:CycleFiremodes()
 	self.FireModes = {"semi","safe"}

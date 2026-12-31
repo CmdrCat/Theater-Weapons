@@ -66,7 +66,7 @@ if CLIENT then
 		
 		local fw = dir:Forward()
 
-		local lpa = att.LaserPosAdjust or self.LaserPosAdjust or Vector(0, 0, 0)
+		local lpa = self.GrimlinePosAdjust or att.LaserPosAdjust or self.LaserPosAdjust or Vector(0, 0, 0)
 		local laserPos = pos + ang:Right() * lpa.x + ang:Forward() * lpa.y + ang:Up() * lpa.z
 
 		td.start = laserPos

@@ -84,6 +84,39 @@ if CLIENT then
 	SWEP.DisableSprintViewSimulation = false
 	
 	SWEP.CustomizationMenuScale = 0.0165 --  0.02
+	SWEP.CustomizationMenuOffset = Vector(0, 0, 0) -- right, down, backwards
+
+	function SWEP:drawInteractionMenu()
+		local frameTime = FrameTime()
+
+		if self.dt.State == CW_CUSTOMIZE then
+			self.CustomizeMenuAlpha = math.Approach(self.CustomizeMenuAlpha, 1, frameTime * 5)
+		else
+			self.CustomizeMenuAlpha = math.Approach(self.CustomizeMenuAlpha, 0, frameTime * 15)
+		end
+
+		if self.CustomizeMenuAlpha <= 0 then return end
+
+		local muzzle = self:getMuzzlePosition()
+		if not muzzle then return end
+
+		local ang = EyeAngles()
+		ang:RotateAroundAxis(ang:Right(), 90)
+		ang:RotateAroundAxis(ang:Up(), -90)
+		ang:RotateAroundAxis(ang:Right(), -10)
+
+		local offset = self.CustomizationMenuOffset
+		local pos = muzzle.Pos
+			+ ang:Forward() * offset.x
+			+ ang:Right() * offset.y
+			+ ang:Up() * offset.z
+
+		cam.Start3D2D(pos, ang, self.CustomizationMenuScale)
+			cam.IgnoreZ(true)
+			CustomizableWeaponry.interactionMenu.draw(self)
+			cam.IgnoreZ(false)
+		cam.End3D2D()
+	end
 	
 	SWEP.LuaVMRecoilAxisMod = {vert = 0, hor = 0, roll = .3, forward = .2, pitch = 0}
 

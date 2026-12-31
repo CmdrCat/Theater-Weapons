@@ -42,14 +42,20 @@ if CLIENT then
 
 	SWEP.KalishnilugerIronPos = Vector(-3.213, 1.5, 0.711)
 	SWEP.KalishnilugerIronAng = Vector(0, 0, -43)
+
+	SWEP.GrimlinePosAdjust = Vector(0.5, -1, 0)
+	SWEP.GrimlineAngAdjust = Angle(0, 0, 0)
 	
-	SWEP.SprintPos = Vector(2, 0, 4.320)
-	SWEP.SprintAng = Vector(-25, 27, 0)
+	SWEP.LaserPosAdjust = Vector(0.25, -1, 0.25)
+	SWEP.LaserAngAdjust = Angle(0, 180, 0) 
+
+	SWEP.SprintPos = Vector(2, -8, -7)
+	SWEP.SprintAng = Vector(70, 0, 0)
 
 	SWEP.CustomizePos_Orig = Vector(9.75, -7.5, 2.7)
 	SWEP.CustomizeAng_Orig = Vector(15, 47, 30)
 
-	SWEP.CustomizePos = Vector(9.75, -7.5, 2.7)
+	SWEP.CustomizePos =Vector(9.75, -7.5, 2.7)
 	SWEP.CustomizeAng = Vector(15, 47, 30)
 
 	SWEP.CustomizePos_Akimbo = Vector(0, -10.511, -8.283)
@@ -67,6 +73,39 @@ if CLIENT then
 	
 	SWEP.LuaVMRecoilAxisMod = {vert = 1, hor = 2, roll = 2, forward = 1.5, pitch = 2}
 	SWEP.CustomizationMenuScale = 0.0135 --  0.0165
+	SWEP.CustomizationMenuOffset = Vector(0, 0, 0) -- right, down, backwards
+
+	function SWEP:drawInteractionMenu()
+		local frameTime = FrameTime()
+
+		if self.dt.State == CW_CUSTOMIZE then
+			self.CustomizeMenuAlpha = math.Approach(self.CustomizeMenuAlpha, 1, frameTime * 5)
+		else
+			self.CustomizeMenuAlpha = math.Approach(self.CustomizeMenuAlpha, 0, frameTime * 15)
+		end
+
+		if self.CustomizeMenuAlpha <= 0 then return end
+
+		local muzzle = self:getMuzzlePosition()
+		if not muzzle then return end
+
+		local ang = EyeAngles()
+		ang:RotateAroundAxis(ang:Right(), 90)
+		ang:RotateAroundAxis(ang:Up(), -90)
+		ang:RotateAroundAxis(ang:Right(), -10)
+
+		local offset = self.CustomizationMenuOffset
+		local pos = muzzle.Pos
+			+ ang:Forward() * offset.x
+			+ ang:Right() * offset.y
+			+ ang:Up() * offset.z
+
+		cam.Start3D2D(pos, ang, self.CustomizationMenuScale)
+			cam.IgnoreZ(true)
+			CustomizableWeaponry.interactionMenu.draw(self)
+			cam.IgnoreZ(false)
+		cam.End3D2D()
+	end
 	
 	SWEP.AttachmentModelsVM = {["doi_atow_unisuppressor"] = {model = "models/khrcw2/doipack/attachments/unisuppressor.mdl", pos = Vector(0, 4.39, -0.08), angle = Angle(0, -90, 0), size = Vector(.7, .7, .7), bone = "P80_Barrel"},
 							   ["doi_atow_kalashniluger"] =
@@ -76,7 +115,13 @@ if CLIENT then
 												{model = "models/cw2/rifles/akm_official_v.mdl", bone = "P08", rel = "", pos = Vector(3.561, -14.379, 3.544), angle = Angle(0, -90, 0), size = Vector(0.9, 0.9, 0.9), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
 												{model = "models/cw2/rifles/akm_official_v.mdl", bone = "P08", rel = "", pos = Vector(2.981, -9.401, 3.093), angle = Angle(8, -90, 0), size = Vector(0.75, 0.75, 0.75), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} }
 											}
-									}
+									},
+								["ftacgrimline"] = {model = "models/shared/lasers/r_ftacgrimline.mdl", pos = Vector(0.088, -1.129, 2.335), angle = Angle(0, -90, 0), size = Vector(.68, .68, .68), bone = "P08"},
+								["md_anpeq15"] = {model = "models/cw2/attachments/anpeq15.mdl", pos = Vector(0.003, -1.110, 2.237), angle = Angle(0, 90, 0), size = Vector(.43, .43, .43), bone = "P08"},
+								["ftactiger_r"] = {model = "models/shared/grips/r_ftactiger.mdl", pos = Vector(0.088, 3.218, 0.19), angle = Angle(0, -90, 0), size = Vector(0.84, 0.84, 0.84), bone = "P08"},
+								["bruentiltgrip_r"] = {model = "models/shared/grips/r_bruentiltgrip.mdl", pos = Vector(0.088, 3.075, -0.017), angle = Angle(0, -90, 0), size = Vector(0.84, 0.84, 0.84), bone = "P08"},
+								["md_foregrip"] = {model = "models/wystan/attachments/foregrip1.mdl", pos = Vector(-0.255, -6.58, -2.012), angle = Angle(0, 0, 0), size = Vector(0.63, 0.63, 0.63), bone = "P08"},
+								["md_bipod"] = {model = "models/wystan/attachments/bipod.mdl", pos = Vector(0.137, 4.415, -0.678), angle = Angle(0, 0, 0), size = Vector(0.9, 0.9, 0.9), bone = "P08"}
 	}
 	
 			SWEP.AttachmentPosDependency = {
@@ -89,7 +134,7 @@ if CLIENT then
 	["nah"] = {
 	["ValveBiped.Bip01_R_Forearm"] = { scale = Vector(1, 1, 1), pos = Vector(-.75, .0, -.4), angle = Angle(0, 0, 0) },
 	["ValveBiped.Bip01_R_Hand"] = { scale = Vector(1, 1, 1), pos = Vector(0, 0, 0), angle = Angle(0, 0, 0) },
-	["R Finger0"] = { scale = Vector(1, 1, 1), pos = Vector(0, -.25, 0), angle = Angle(0, 0, 0) }}
+	["R Finger0"] = { scale = Vector(1, 1, 1), pos = Vector(0, -.25, 0), angle = Angle(0, 0, 0) }},
 }
 	
 end
@@ -104,9 +149,11 @@ SWEP.CanRestOnObjects = true
 
 SWEP.Attachments = {
 [3] = {header = "Finish", offset = {50, -350}, atts = {"doi_atow_c96goldfinish"}},
-[1] = {header = "Barrel", offset = {-700, -350}, atts = {"doi_atow_lugerlongbarrel"}},
-[2] = {header = "Muzzle", offset = {-850, 0}, atts = {"doi_atow_unisuppressor"}},
-[4] = {header = "Technique", offset = {750, -350}, atts = {"cw_akimbo", "doi_atow_kalashniluger"}},
+[1] = {header = "Barrel", offset = {-850, -350}, atts = {"doi_atow_lugerlongbarrel"}},
+[2] = {header = "Muzzle", offset = {-850, 100}, atts = {"doi_atow_unisuppressor"}},
+[4] = {header = "Technique", offset = {750, -600}, atts = {"cw_akimbo", "doi_atow_kalashniluger"}},
+[5] = {header = "Handguard", offset = {-600, -600}, atts = {"ftactiger_r", "bruentiltgrip_r","md_foregrip","md_bipod"}},
+[6] = {header = "Laser", offset = {1400, -100}, atts = {"ftacgrimline", "md_anpeq15"}},
 ["+reload"] = {header = "Ammo", offset = {-175,80}, atts = {"am_magnum", "am_matchgrade", "am_atow_lowvel", "am_atow_heavy", "am_atow_ap"}}}
 
 SWEP.AttachmentExclusions = {
@@ -114,6 +161,13 @@ SWEP.AttachmentExclusions = {
 	["doi_atow_lugerlongbarrel"] = {"doi_atow_kalashniluger"},
 	["doi_atow_unisuppressor"] = {"doi_atow_kalashniluger"}
 }
+
+SWEP.AttachmentDependencies = {["ftacgrimline"] = {"doi_atow_kalashniluger"},
+							   ["md_anpeq15"] = {"doi_atow_kalashniluger"},
+							   ["ftactiger_r"] = {"doi_atow_kalashniluger"},
+							   ["bruentiltgrip_r"] = {"doi_atow_kalashniluger"},
+							   ["md_foregrip"] = {"doi_atow_kalashniluger"},
+							   ["md_bipod"] = {"doi_atow_kalashniluger"}}
 
 SWEP.Animations = {fire = {"base_fire","base_fire3"},
 	fire_aim = {"iron_fire_2","iron_fire_3"},
@@ -239,6 +293,9 @@ self.Owner.ViewAff = 0
 	self.EffectiveRange = 30 * 39.37
 	self.DamageFallOff = .75
 	
+	if self.ActiveAttachments.doi_atow_kalashniluger then
+		self.DamageFallOff = ((self.DamageFallOff - 0.25))
+	end
 	if self.ActiveAttachments.am_magnum then
 		self.EffectiveRange = ((self.EffectiveRange * 1.15))
 	end
