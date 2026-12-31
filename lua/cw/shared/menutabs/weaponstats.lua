@@ -31,7 +31,11 @@ if CLIENT then
 		return nil
 	end
 	
-	function tab:drawFunc()
+	function tab.drawFunc(wep)
+		if wep.isKnife then
+			return
+		end
+
 		CustomizableWeaponry.statDisplay:draw(wep, tab)
 	end
 end

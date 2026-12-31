@@ -2,13 +2,20 @@ AddCSLuaFile()
 
 if CLIENT then
 	SWEP.DrawCrosshair = false
-	SWEP.PrintName = "Extrema Ratio MK21"
+	SWEP.PrintName = "Extrema Ratio MK2.1"
 	SWEP.CSMuzzleFlashes = true
 	
 	SWEP.DisableSprintViewSimulation = true
 	
 	SWEP.IconLetter = "j"
 	killicon.AddFont("cw_extrema_ratio_official", "CW_KillIcons", SWEP.IconLetter, Color(255, 80, 0, 150))
+
+	SWEP.CustomizePos = Vector(0, 0, 0)
+	SWEP.CustomizeAng = Vector(10, 0, 0)
+
+	SWEP.AttachmentModelsVM = {["md_bipod"] = {model = "models/wystan/attachments/bipod.mdl", pos = Vector(-0.048, 0.074, -3.084), angle = Angle(0, 180, 0), size = Vector(0.82, 0.82, 0.82), bone = "ExtremaRatioMk21"}}
+
+	SWEP.CustomizationMenuScale = 0.02
 end
 
 SWEP.Animations = {
@@ -58,6 +65,8 @@ SWEP.SecondaryAttackDamage = {65, 70}
 
 SWEP.PrimaryAttackRange = 50
 
+SWEP.CanCustomize = true
+
 SWEP.HolsterTime = 0.4
 SWEP.DeployTime = 0.6
 
@@ -71,3 +80,21 @@ SWEP.PrimaryHitAABB = {
 	Vector(-10, -5, -5),
 	Vector(10, 5, 5)
 }
+
+SWEP.ForegripOverride_Orig = false
+
+SWEP.ForegripOverridePos = {
+	["bipod"] = {
+	["CATRIG.RArmThumb1"] = { scale = Vector(1, 1, 1), pos = Vector(0, 0, 0), angle = Angle(-21.486, -30.693, 17.075)}}}
+
+SWEP.Attachments = {[1] = {header = "Butt", offset = {150, -350}, atts = {"md_bipod"}}}
+
+function SWEP:IndividualThink()
+	self.BaseClass.IndividualThink(self)
+
+	self.ForegripOverride = self.ForegripOverride_Orig
+	if self.ActiveAttachments and self.ActiveAttachments.md_bipod then
+		self.ForegripOverride = true
+		self.ForegripParent = "bipod"
+	end
+end

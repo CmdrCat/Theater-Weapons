@@ -31,6 +31,10 @@ if CLIENT then
 		local bgR, bgG, bgB = tab.bgColor.r, tab.bgColor.g, tab.bgColor.b
 		
 		for k, v in pairs(self.Attachments) do
+			if type(v) ~= "table" or type(v.atts) ~= "table" then
+				continue
+			end
+			
 			local meetsReqs = false
 			
 			-- check whether the current attachment category matches requirements for attaching
@@ -41,7 +45,8 @@ if CLIENT then
 				self.HUDColors.black.a = 255 * self.CustomizeMenuAlpha
 				
 				-- first index of 'offset' table is X, second is Y
-				local x, y = v.offset[1], v.offset[2]
+				local offset = v.offset or {}
+				local x, y = offset[1] or 0, offset[2] or 0
 				
 				-- draw header and header gradient
 				surface.SetDrawColor(bgR, bgG, bgB, 255 * self.CustomizeMenuAlpha)

@@ -356,7 +356,7 @@ function SWEP.CreateMove(move)
 		local CT = CurTime()
 		
 		local shouldFreeze = false
-		local mouseSensitivityMod = wep:AdjustMouseSensitivity() -- we should ignore mouse sensitivity into account when adjusting via mouse movement
+		local mouseSensitivityMod = wep:AdjustMouseSensitivity() or 1 -- neutral sensitivity if a weapon has no modifier
 		
 		-- make sure we're: 1) customizing; 2) are in the adjustment tab; 3) have an active attachment
 		if wep.dt.State == CW_CUSTOMIZE then

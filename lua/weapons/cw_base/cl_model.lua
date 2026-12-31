@@ -296,7 +296,7 @@ function SWEP:offsetBones()
 	
 	if self.AttachmentModelsVM then
 		local can = false
-		local canModifyBones = self.AttachmentModelsVM.md_foregrip or self.AttachmentModelsVM.md_m203 or self.ForegripOverride
+		local canModifyBones = self.AttachmentModelsVM.md_foregrip or self.AttachmentModelsVM.md_m203 or self.ForegripOverride or self.ForegripOverridePos
 		
 		local foregrip = (self.AttachmentModelsVM.md_foregrip and self.AttachmentModelsVM.md_foregrip.active)
 		local m203 = (self.AttachmentModelsVM.md_m203 and self.AttachmentModelsVM.md_m203.active)
@@ -1237,11 +1237,12 @@ function SWEP:drawInteractionMenu()
 	if self.CustomizeMenuAlpha > 0 then
 		local att = self:getMuzzlePosition()
 		local ang = EyeAngles()
+		local pos = att and att.Pos or EyePos() + ang:Forward() * 30
 		ang:RotateAroundAxis(ang:Right(), 90)
 		ang:RotateAroundAxis(ang:Up(), -90)
 		ang:RotateAroundAxis(ang:Right(), -10)
 		
-		cam.Start3D2D(att.Pos, ang, self.CustomizationMenuScale)
+		cam.Start3D2D(pos, ang, self.CustomizationMenuScale)
 			-- disable depth checks
 			
 			cam.IgnoreZ(true)
