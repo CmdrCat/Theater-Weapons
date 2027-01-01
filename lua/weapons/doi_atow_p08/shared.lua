@@ -159,7 +159,8 @@ SWEP.Attachments = {
 SWEP.AttachmentExclusions = {
 	["doi_atow_c96goldfinish"] = {"doi_atow_kalashniluger"},
 	["doi_atow_lugerlongbarrel"] = {"doi_atow_kalashniluger"},
-	["doi_atow_unisuppressor"] = {"doi_atow_kalashniluger"}
+	["doi_atow_unisuppressor"] = {"doi_atow_kalashniluger"},
+	["am_atow_lowvel"] = {"md_foregrip"}
 }
 
 SWEP.AttachmentDependencies = {["ftacgrimline"] = {"doi_atow_kalashniluger"},

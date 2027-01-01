@@ -155,10 +155,10 @@ if CLIENT then
 end
 
 SWEP.Attachments = {
-    [1] = {header = "Sight", offset = {800, -450}, atts = {"md_thermal", "xrkonpoint","md_hdr_scope"}},
-    [2] = {header = "Underbarrel", offset = {1500,0}, atts= {"md_bipod"}},
-    [3] = {header = "Muzzle", offset = {1000,0}, atts= {"md_saker222", "hard20" ,"md_snip2_m200_heavy_muzzle_brake"}},
-    ["+reload"] = {header = "Ammo", offset = {-500, 500}, atts = {"am_magnum", "am_matchgrade", "am_atow_lowvel", "am_atow_heavy", "am_atow_ap", "am_raufoss"}}
+    [1] = {header = "Sight", offset = {800, -450}, atts = {"xrkonpoint", "md_thermal", "md_hdr_scope"}},
+    [2] = {header = "Muzzle", offset = {-500, -500}, atts= {"md_saker222", "hard20" ,"md_snip2_m200_heavy_muzzle_brake"}},
+    [3] = {header = "Underbarrel", offset = {-500, 100}, atts= {"md_bipod"}},
+    ["+reload"] = {header = "Ammo", offset = {1450, 500}, atts = {"am_magnum", "am_matchgrade", "am_atow_lowvel", "am_atow_heavy", "am_atow_ap", "am_raufoss"}}
 }
 
 SWEP.FireModes = {"bolt"}
