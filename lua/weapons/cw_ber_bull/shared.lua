@@ -17,11 +17,6 @@ if CLIENT then
 	SWEP.EffectiveRange_Orig = 30 * 39.37
 	SWEP.DamageFallOff_Orig = .85
 
-	SWEP.DrawTraditionalWorldModel = false
-	SWEP.WM = "models/weapons/w_dber_bull.mdl"
-	SWEP.WMPos = Vector(0, 2.8, -4.4)
-	SWEP.WMAng = Vector(0, 0, 180)
-
 	SWEP.ViewModel_AkimboL = "models/weapons/v_dber_bull.mdl"
 	SWEP.ViewModel_AkimboR = "models/weapons/v_dber_bull.mdl"
 	
@@ -177,7 +172,7 @@ SWEP.Instructions	= ""
 SWEP.ViewModelFOV	= 70
 SWEP.ViewModelFlip	= false
 SWEP.ViewModel		= "models/weapons/v_dber_bull.mdl"
-SWEP.WorldModel		= "models/weapons/w_dber_bull.mdl"
+SWEP.WorldModel		= "models/weapons/w_357.mdl"
 
 SWEP.Spawnable			= true
 SWEP.AdminSpawnable		= true

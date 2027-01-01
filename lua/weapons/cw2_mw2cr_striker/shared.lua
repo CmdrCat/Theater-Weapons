@@ -63,12 +63,6 @@ SWEP.GrimlineAngAdjust = Angle(0, 0, 0)
 SWEP.SelectIcon = surface.GetTextureID("vgui/entities/cw2_mw2cr_striker")
 killicon.Add("cw2_mw2cr_striker", "mw2_icons/ma85_icons/hud/striker", Color(255, 255, 255, 0))
 
---Worldmodel Information
-SWEP.DrawTraditionalWorldModel = false
-SWEP.WM = "models/weapons/ma85_mw2cr/striker/worldmodel.mdl"
-SWEP.WMPos = Vector( -16, -0.6, 3.25)
-SWEP.WMAng = Vector(-5, 87.5, 180)
-
 -- LUA Recoil
 SWEP.LuaViewmodelRecoil = false
 SWEP.FullAimViewmodelRecoil = true
@@ -176,7 +170,7 @@ SWEP.Instructions = ""
 SWEP.ViewModelFOV = 70
 SWEP.ViewModelFlip = false
 SWEP.ViewModel = "models/weapons/ma85_mw2cr/striker/viewmodel.mdl"
-SWEP.WorldModel = "models/weapons/ma85_mw2cr/striker/worldmodel.mdl"
+SWEP.WorldModel	= "models/weapons/w_shot_xm1014.mdl"
 
 SWEP.Spawnable = true
 SWEP.AdminSpawnable = true

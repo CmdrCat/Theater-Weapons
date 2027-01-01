@@ -145,12 +145,7 @@ SWEP.AimViewModelFOV = 70
 SWEP.ZoomAmount = 10
 SWEP.ViewModelFlip	= false
 SWEP.ViewModel		= "models/khrcw2/doipack/rossrifle.mdl"
-SWEP.WorldModel		= "models/khrcw2/doipack/w_springfield.mdl"
-
-SWEP.DrawTraditionalWorldModel = false
-SWEP.WM = "models/khrcw2/doipack/w_springfield.mdl"
-SWEP.WMPos = Vector(-.25, 14, .55)
-SWEP.WMAng = Vector(-10, .8, 180)
+SWEP.WorldModel		= "models/weapons/w_annabelle.mdl"
 
 SWEP.Spawnable			= false
 SWEP.AdminSpawnable		= true

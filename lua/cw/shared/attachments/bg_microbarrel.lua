@@ -21,9 +21,6 @@ if CLIENT then
 end
 
 function att:attachFunc()
-	self.ForegripOverride = true
-	self.ForegripParent = "maggrip"
-
 	self.MuzzleEffect = "muzzleflash_6"
 
 	if not self:isAttachmentActive("sights") then
@@ -36,9 +33,6 @@ function att:attachFunc()
 end
 
 function att:detachFunc()
-	self.ForegripOverride = false
-	self.ForegripParent = "none"
-
 	self.MuzzleEffect = "muzzleflash_suppressed"
 
 	self:revertToOriginalIronsights()

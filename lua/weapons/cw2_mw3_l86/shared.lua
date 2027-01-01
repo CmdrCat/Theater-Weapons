@@ -77,11 +77,6 @@ SWEP.GrimlineAngAdjust = Angle(0, 0, 0)
 		["md_uecw_csgo_556"] = {[1] = Vector(-2.4123, 7, -0.7345), [2] = Vector(0.81, 0, 0)},
 	}
 
-SWEP.DrawTraditionalWorldModel = false
-SWEP.WM = "models/ma85_mw3/sa80/worldmodel.mdl"
-SWEP.WMPos = Vector( -14, -0.5, 3.25)
-SWEP.WMAng = Vector(-5, 88, 180)
-
 -- LUA Recoil
 SWEP.LuaViewmodelRecoil = false
 SWEP.FullAimViewmodelRecoil = true
@@ -251,7 +246,7 @@ SWEP.Instructions = ""
 SWEP.ViewModelFOV = 70
 SWEP.ViewModelFlip = false
 SWEP.ViewModel = "models/ma85_mw3/sa80/viewmodel.mdl"
-SWEP.WorldModel = "models/ma85_mw3/sa80/worldmodel.mdl"
+SWEP.WorldModel	= "models/weapons/w_mach_m249para.mdl"
 
 SWEP.Spawnable = true
 SWEP.AdminSpawnable = true

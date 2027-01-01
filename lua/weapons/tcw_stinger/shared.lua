@@ -26,8 +26,6 @@ if CLIENT then
 	SWEP.PosBasedMuz = false
 	SWEP.SnapToGrip = true
 	SWEP.SightWithRail = true
-
-	SWEP.DrawTraditionalWorldModel = false
 	
 	SWEP.Shell = ""
 	SWEP.ShellScale = .5
@@ -81,17 +79,6 @@ if CLIENT then
 			rel = "",
 			pos = Vector(-0, 1.2, -2.32),
 			angle = Angle(0, -90, 0),
-			size = Vector(1, 1, 1)
-		}
-	}
-
-	SWEP.AttachmentModelsWM = {
-		["tcw_ff15stinger"] = {
-			model = "models/zeron/att_t10_vm_p18_la_stisaac_rec_scope.mdl",
-			bone = "tag_scope",
-			rel = "",
-			pos = Vector(0, 0, 0),
-			angle = Angle(0, 0, 0),
 			size = Vector(1, 1, 1)
 		}
 	}
@@ -192,10 +179,7 @@ SWEP.ViewModelFOV	= 65
 SWEP.AimViewModelFOV = 65
 SWEP.ViewModelFlip	= false
 SWEP.ViewModel		= "models/zeron/v_stisaac.mdl"
-SWEP.WorldModel		= "models/zeron/w_stisaac.mdl"
-SWEP.WM				= "models/zeron/w_stisaac.mdl"
-SWEP.WMPos = Vector(-3.7, -0.8, 5.5)
-SWEP.WMAng = Vector(168, 90, 0)
+SWEP.WorldModel		= "models/weapons/w_rocket_launcher.mdl"
 
 SWEP.Spawnable			= true
 SWEP.AdminSpawnable		= true

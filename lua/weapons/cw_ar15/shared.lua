@@ -426,6 +426,10 @@ function SWEP:IndividualThink()
 				self.ForegripParent = "maggrip"
 			end
 		end
+	elseif self.ActiveAttachments.bg_microbarrel then
+		if CLIENT then
+			self.ForegripParent = "maggrip"
+		end
 	else
 		if CLIENT then
 			self.ForegripParent = "default"
