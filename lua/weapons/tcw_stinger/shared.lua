@@ -429,10 +429,10 @@ if CLIENT then
 				surface.SetDrawColor(255, 255, 255, 255)
 				surface.SetTexture(reticle)
 				local reticleAngle = -9
-				surface.DrawTexturedRectRotated(size * 0.429, size * 0.404, size, size, reticleAngle)
+				surface.DrawTexturedRectRotated(size * reticleCenterX, size * reticleCenterY, size, size, reticleAngle)
 				
 				if alpha < 1 then
-					self:drawLensShadow(size, size)
+					self:drawLensShadow(size, size, nil, reticleCenterX, reticleCenterY)
 				end
 				
 				surface.SetDrawColor(150 * light[1], 150 * light[2], 150 * light[3], 255 * alpha)

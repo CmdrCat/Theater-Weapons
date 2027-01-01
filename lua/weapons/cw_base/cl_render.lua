@@ -22,7 +22,7 @@ SWEP.shadowMaskConfig = {
 -- otherwise enjoy problems
 -- w, h - RT dimensions
 -- shadowMaskConfig is the config of the shadow mask (LOL!!!)
-function SWEP:drawLensShadow(w, h, shadowMaskConfig)
+function SWEP:drawLensShadow(w, h, shadowMaskConfig, reticleCenterX, reticleCenterY)
 	shadowMaskConfig = shadowMaskConfig or self.shadowMaskConfig
 	maskTextureID = shadowMaskConfig.textureID or self.shadowMaskTextureID
 	local texW, texH = shadowMaskConfig.w, shadowMaskConfig.h
@@ -38,6 +38,10 @@ function SWEP:drawLensShadow(w, h, shadowMaskConfig)
 	
 	-- calculate mask offset strength, clamp to [-1, 1]
 	local deltaX, deltaY = math.min(1, math.max(-1, y / shadowMaskConfig.maskMaxStrength)), math.min(1, math.max(-1, p / shadowMaskConfig.maskMaxStrength))
+	if reticleCenterX and reticleCenterY then
+		deltaX = deltaX + (0.5 - reticleCenterX) * texW / shadowMaskConfig.maxOffset
+		deltaY = deltaY + (reticleCenterY - 0.5) * texH / shadowMaskConfig.maxOffset
+	end
 	
 	-- calculate the size diff between the RT size and the mask texture
 	local wOff, hOff = shadowMaskConfig.wOff, shadowMaskConfig.hOff

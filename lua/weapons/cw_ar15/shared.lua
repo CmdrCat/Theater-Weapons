@@ -45,14 +45,60 @@ if CLIENT then
 	--SWEP.CustomizePos = Vector(10, -20, 2) -- Looking at side profile here
 	--SWEP.CustomizeAng = Vector(0.605, 90, -0.217)
 
+	SWEP.CustomizePos_Orig = Vector(5.488, -1.627, -1.821)
+	SWEP.CustomizeAng_Orig = Vector(17.009, 29.971, 16.669)
+
+	--SWEP.CustomizePos = Vector(-3.3, -10, 2.5) -- Right rail
+	--SWEP.CustomizeAng = Vector(0, 0, 0)
+
+	SWEP.CustomizationMenuOffset = Vector(0, 0, 0) -- right, down, backwards
+
+	function SWEP:drawInteractionMenu()
+    local frameTime = FrameTime()
+
+    if self.dt.State == CW_CUSTOMIZE then
+        self.CustomizeMenuAlpha = math.Approach(self.CustomizeMenuAlpha, 1, frameTime * 5)
+    else
+        self.CustomizeMenuAlpha = math.Approach(self.CustomizeMenuAlpha, 0, frameTime * 15)
+    end
+
+    if self.CustomizeMenuAlpha <= 0 then return end
+
+    local muzzle = self:getMuzzlePosition()
+    if not muzzle then return end
+
+    local ang = EyeAngles()
+    ang:RotateAroundAxis(ang:Right(), 90)
+    ang:RotateAroundAxis(ang:Up(), -90)
+    ang:RotateAroundAxis(ang:Right(), -10)
+
+    local offset = self.CustomizationMenuOffset
+    local pos = muzzle.Pos
+        + ang:Forward() * offset.x
+        + ang:Right() * offset.y
+        + ang:Up() * offset.z
+
+    cam.Start3D2D(pos, ang, self.CustomizationMenuScale)
+        cam.IgnoreZ(true)
+        CustomizableWeaponry.interactionMenu.draw(self)
+        cam.IgnoreZ(false)
+    cam.End3D2D()
+end
+
 	SWEP.AimpointPos = Vector(-2.194, -2.7, 0.57)
 	SWEP.AimpointAng = Vector(-1.951, 0, -0.217)
 	
 	SWEP.MicroT1Pos = Vector(-2.208, 1, 0.83)
 	SWEP.MicroT1Ang = Vector(-1.938, 0, -0.217)
 	
-	SWEP.ACOGPos = Vector(-2.211, -4, 0.146)
+	SWEP.ACOGPos = Vector(-2.214, -4, 0.04)
 	SWEP.ACOGAng = Vector(-1.4, 0, 0)
+
+	SWEP.CSGOACOGPos = Vector(-2.2, -4, 0.3)
+	SWEP.CSGOACOGAng = Vector(-1.4, 0, 0)
+
+	SWEP.CagPos = Vector(-2.2, -4, 0.3)
+	SWEP.CagAng = Vector(-1.4, 0, 0)
 	
 	SWEP.ShortDotPos = Vector(-2.2, -4, 0.46)
 	SWEP.ShortDotAng = Vector(0, 0, 0)
@@ -77,16 +123,24 @@ if CLIENT then
 		["md_aimpoint"] = {[1] = Vector(-4.5, 4, 0.5), [2] = Vector(0,0, -55)},
 		["md_eotech"] = {[1] = Vector(-4.5, 6, 0.5), [2] = Vector(0,0, -55)},
 		["md_ins2coltscope"] = {[1] = Vector(-4.5, 8, 0.5), [2] = Vector(0,0, -55)},
-		["md_acog"] = {[1] = Vector(-2.211, 5, -0.64), [2] = Vector(-2, 0, 0)},
-		["md_nightforce_nxs"] = {[1] = Vector(-4.5, 6, 0.5), [2] = Vector(0,0, -55)}
+		["md_acog"] = {[1] = Vector(-2.211, 5, -1.17), [2] = Vector(0, 0, 0)},
+		["md_uecw_csgo_acog"] = {[1] = Vector(-4.5, 6, 0.5), [2] = Vector(0,0, -55)},
+		["md_nightforce_nxs"] = {[1] = Vector(-4.5, 6, 0.5), [2] = Vector(0,0, -55)},
+		["md_caginator"] = {[1] = Vector(-4.5, 6, 0.5), [2] = Vector(0,0, -55)}
 	}
 
 	SWEP.ACOGAxisAlign = {right = -0.58, up = -0.01, forward = 0}
 	SWEP.SchmidtShortDotAxisAlign = {right = -2, up = 0, forward = 0}
 	SWEP.M203CameraRotation = {p = -90, y = 0, r = -90}
 	
+	SWEP.ForegripOverride = true
 	SWEP.ForegripOverridePos = {
 		["default"] = {},
+
+		["customize"] = {
+			["Bip01 L Clavicle"] = {pos = Vector(0, -15, 0), angle = Angle(0, 0, 0) },
+		} ,
+
 		["bruentiltgrip_r"] = {
 			["Bip01 L Finger3"] = {pos = Vector(0, 0, 0), angle = Angle(0, 42.713, 0) },
 			["Bip01 L Clavicle"] = {pos = Vector(-2.9, 0.75, -2.4), angle = Angle(-55.446, 11.843, 0) },
@@ -136,9 +190,27 @@ if CLIENT then
 		["md_aimpoint"] = {model = "models/wystan/attachments/aimpoint.mdl", bone = "smdimport001", rel = "", pos = Vector(-0.281, -4.55, -2.086), adjustment = {min = -4.3, max = -2.8, axis = "y", inverseOffsetCalc = true, preventedBy = {"md_anpeq15"}}, angle = Angle(0, 0, 1), size = Vector(1, 1, 1)},
 		--["md_eotech"] = {model = "models/wystan/attachments/2otech557sight.mdl", bone = "smdimport001", rel = "", pos = Vector(0.238, -9.3, -7.223), adjustment = {min = -9.2, max = -7.6, axis = "y", inverseOffsetCalc = true, preventedBy = {"md_anpeq15"}}, angle = Angle(0, -90, 0), size = Vector(1, 1, 1)},
 		["md_ins2coltscope"] = {model = "models/khrcw2/ins2pack/attachments/coltchscope.mdl", pos = Vector(0,3,4.2), angle = Angle(0,-90,0), size = Vector(.9, .9, .9), bone = "smdimport001"},
-		["md_acog"] = {model = "models/wystan/attachments/2cog.mdl", bone = "smdimport001", pos = Vector(-0.401, -3.291, -2.22), angle = Angle(0, 0, 0), size = Vector(1, 1, 1)},
+		["md_acog"] = {model = "models/wystan/attachments/2cog.mdl", bone = "smdimport001", pos = Vector(-0.401, -3.530, -2.006), angle = Angle(0, 0, 2), size = Vector(1, 1, 1)},
+		["md_uecw_csgo_acog"] = {model = "models/gmod4phun/csgo/eq_optic_acog.mdl", bone = "smdimport001", pos = Vector(0.020, -4.82, -0.247), angle = Angle(-2, -90, 0), size = Vector(0.881, 0.881, 0.881)},
 		["md_schmidt_shortdot"] = {model = "models/cw2/attachments/schmidt.mdl", bone = "smdimport001", pos = Vector(-0.35, -3.5, -1.627), angle = Angle(0, -90, 0), size = Vector(1, 0.899, 0.899)},
 		["md_nightforce_nxs"] = {model = "models/cw2/attachments/l96_scope.mdl", bone = "smdimport001", pos = Vector(-0.105, 3.852, 4.574), angle = Angle(0, -90, 0), size = Vector(1, 1, 1)},
+		
+		["md_caginator"] = { 
+			models = {
+				--Upper Rail
+				{type = "Model", model = "models/gmod4phun/csgo/eq_optic_acog.mdl", bone = "smdimport001", pos = Vector(0.020, -4.82, -0.247), angle = Angle(-2, -90, 0), size = Vector(0.881, 0.881, 0.881)},
+				{type = "Model", model = "models/gmod4phun/csgo/eq_optic_acog.mdl", bone = "smdimport001", pos = Vector(0.01, 0.44, -0.354), angle = Angle(-2, -90, 0), size = Vector(0.881, 0.881, 0.881)},
+				{type = "Model", model = "models/gmod4phun/csgo/eq_optic_acog.mdl", bone = "smdimport001", pos = Vector(-0.1, 19, -1), angle = Angle(2, 90, 0), size = Vector(0.881, 0.881, 0.881)},
+				--Right Rail
+				{type = "Model", model = "models/gmod4phun/csgo/eq_optic_acog.mdl", bone = "smdimport001", pos = Vector(2.789, 0.53, 2.55), angle = Angle(-2, -90, 90), size = Vector(0.881, 0.881, 0.881)},
+				{type = "Model", model = "models/gmod4phun/csgo/eq_optic_acog.mdl", bone = "smdimport001", pos = Vector(2.789, 18.93, 1.78), angle = Angle(178, -90, 90), size = Vector(0.881, 0.881, 0.881)},
+				--Bottom Rail
+				{type = "Model", model = "models/gmod4phun/csgo/eq_optic_acog.mdl", bone = "smdimport001", pos = Vector(-0.11, 6.1, 5.135), angle = Angle(-2, -90, 180), size = Vector(0.881, 0.881, 0.881)},
+				--Left Rail
+				{type = "Model", model = "models/gmod4phun/csgo/eq_optic_acog.mdl", bone = "smdimport001", pos = Vector(-2.88, 6.1, 2.21), angle = Angle(-2, -90, -90), size = Vector(0.881, 0.881, 0.881)}
+				}
+			},
+		
 		--Muzzle
 		["md_saker"] = {model = "models/cw2/attachments/556suppressor.mdl", bone = "smdimport001", pos = Vector(-0.042, 4.362, 0.05), angle = Angle(0, 0, 2), size = Vector(0.75, 0.75, 0.75)},
 		["md_csgo_silencer_rifle"] = {model = "models/kali/weapons/csgo/eq_suppressor_rifle.mdl", bone = "smdimport001", pos = Vector(-0.038, 21.466, 0.597), angle = Angle(-2, -90, 0), size = Vector(1.25, 1.25, 1.25)},
@@ -220,14 +292,14 @@ SWEP.LuaViewmodelRecoil = true
 SWEP.Trivia = {text = "The definitive American weapon that broke tradition in the face of modern warfare.", x = -400, y = -800}
 
 
-SWEP.Attachments = {[1] = {header = "Sight", offset = {950, -600}, atts = {"bg_foldsight", "md_microt1", "md_aimpoint", "md_ins2coltscope", "md_schmidt_shortdot", "md_acog", "md_nightforce_nxs", "too_optic_tacstance"}},
+SWEP.Attachments = {[1] = {header = "Sight", offset = {950, -600}, atts = {"bg_foldsight", "md_microt1", "md_aimpoint", "md_ins2coltscope", "md_schmidt_shortdot", "md_acog", "md_uecw_csgo_acog", "md_caginator", "md_nightforce_nxs", "too_optic_tacstance"}},
 	[2] = {header = "Muzzle", offset = {400, -600}, atts = {"md_saker", "md_csgo_silencer_rifle", "hard20"}, exclusions = {bg_microbarrel = true}},
 	[3] = {header = "Barrel", offset = {-400, -600}, atts = {"bg_magpulhandguard", "bg_longbarrel", "bg_ris", "bg_longris", "bg_microbarrel"}},
-	[4] = {header = "Underbarrel", offset = {-400, -25}, atts = {"ftactiger_r", "bruentiltgrip_r", "md_foregrip", "md_tcw_carryhandle_grip", "md_m203"}, exclusions = {bg_microbarrel = true}},
+	[4] = {header = "Underbarrel", offset = {-400, -25}, atts = {"ftactiger_r", "bruentiltgrip_r", "md_foregrip", "md_tcw_carryhandle_grip", "md_m203"}, exclusions = {bg_microbarrel = true, md_caginator = true}},
 	[9] = {header = "Extended Underbarrel", offset = {-1100, -300}, atts = {"md_tcw_carryhandle_grip_cosmetic", "md_bipod"}, dependencies = {bg_longbarrel = true, bg_ris = true, bg_longris = true}},
 	[7] = {header = "Magazine", offset = {-100, 750}, atts = {"md_uecw_usgimag", "md_uecw_emag", "bg_ar1560rndmag", "md_cmag_556_official", "md_tcw_pmag"}},
 	[6] = {header = "Stock", offset = {1550, 600}, atts = {"bg_ar15sturdystock", "bg_ar15heavystock", "bg_precisionstock_ar15", "bg_nostock"}},
-	[5] = {header = "Laser", offset = {1300, 0}, atts = {"md_anpeq15", "ins2_atow_clamplaser"}, exclusions = {bg_microbarrel = true}},
+	[5] = {header = "Laser", offset = {1300, 0}, atts = {"md_anpeq15", "ins2_atow_clamplaser"}, exclusions = {bg_microbarrel = true, md_caginator = true}},
 	[8] = {header = "Signature Attachment", offset = {500, 450}, atts = {"too_m4a1_50_beowulf"}},
 	["+reload"] = {header = "Ammo", offset = {-900, 400}, atts = {"am_magnum", "am_matchgrade", "am_atow_lowvel", "am_atow_heavy", "am_atow_ap"}}
 }
@@ -235,6 +307,7 @@ SWEP.AttachmentDependencies = {
 	["md_m203"] = {"bg_longris"},
 	["md_tcw_carryhandle_grip"] = {"bg_longris"},
 	["md_tcw_carryhandle_grip_cosmetic"] = {"bg_longris"},
+	["md_caginator"] = {"bg_longris"}
 }
 
 SWEP.AttachmentExclusions = {
@@ -245,7 +318,9 @@ SWEP.AttachmentExclusions = {
 	["md_uecw_emag"] = {"too_m4a1_50_beowulf"},
 	["bg_ar1560rndmag"] = {"too_m4a1_50_beowulf"},
 	["md_cmag_556_official"] = {"too_m4a1_50_beowulf", "bg_microbarrel"},
-	["md_tcw_carryhandle_grip_cosmetic"] = {"md_tcw_carryhandle_grip", "md_m203"}
+	["md_tcw_carryhandle_grip_cosmetic"] = {"md_tcw_carryhandle_grip", "md_m203"},
+	["md_tcw_carryhandle_grip_cosmetic"] = {"md_caginator"},
+	["md_bipod"] = {"md_caginator"}
 }
 
 SWEP.Animations = {fire = {"shoot1", "shoot2", "shoot3"},
@@ -340,6 +415,20 @@ function SWEP:IndividualThink()
 	self.bulletCallback = function( att, tr, dmg )
 		if tr.HitGroup == HITGROUP_HEAD then
 			dmg:ScaleDamage( 1.4 / 2 )
+		end
+	end
+
+	if self.ActiveAttachments.md_caginator then
+		if CLIENT then
+			if self.dt.State == CW_CUSTOMIZE then
+				self.ForegripParent = "customize"
+			else
+				self.ForegripParent = "maggrip"
+			end
+		end
+	else
+		if CLIENT then
+			self.ForegripParent = "default"
 		end
 	end
 
