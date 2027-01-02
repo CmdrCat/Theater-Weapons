@@ -60,6 +60,7 @@ SWEP.LuaViewmodelRecoil = false
 SWEP.ADSFireAnim = true
 SWEP.Animations = {
     idle = "idle", draw = "draw", holster = "holster",
+    sprint_in = "sprint_in", sprint = "sprint", sprint_out = "sprint_out",
     iron_in = "iron_in", iron_idle = "iron_idle", iron_out = "iron_out",
     fire = {"fire", "fire2"}, iron_fire = {"iron_fire", "iron_fire2"},
     reload = "reload", reload_empty = "reload_empty"
@@ -208,13 +209,28 @@ if CLIENT then
 
     -- Use the actual sequence so a shot or a quick aim reversal cannot leave
     -- the model in a pose that no longer matches CW2's aiming state.
-    local function updatePose(wep, vm, aiming)
+    local function updatePose(wep, vm, aiming, running)
         local seq = vm:GetSequenceName(vm:GetSequence())
         local cycle = vm:GetCycle()
         local done = cycle >= 0.99
         if seq == "draw" or seq == "reload" or seq == "reload_empty" then
             if not done then return end
         elseif seq == "holster" then
+            return
+        end
+
+        if running then
+            if (seq == "fire" or seq == "fire2" or seq == "iron_fire" or seq == "iron_fire2") and not done then
+                return
+            end
+            if seq == "sprint_in" then
+                if done then wep:playAnim("sprint", 1, 0) end
+            elseif seq ~= "sprint" then
+                wep:playAnim("sprint_in", 1, seq == "sprint_out" and (1 - cycle) or 0)
+            end
+            return
+        elseif not aiming and (seq == "sprint" or seq == "sprint_in") then
+            wep:playAnim("sprint_out", 1, seq == "sprint_in" and (1 - cycle) or 0)
             return
         end
 
@@ -245,7 +261,8 @@ if CLIENT then
 
         local ready = not self.dt.Safe and self.dt.HolsterDelay == 0 and not self:isReloading()
         local aiming = self.dt.State == CW_AIMING
-        local hip = self.dt.State == CW_IDLE
+        local running = ready and self.dt.State == CW_IDLE and owner:OnGround() and self.SPSprintGrip
+        local hip = self.dt.State == CW_IDLE and not running
         local crouched = ready and hip and owner:Crouching()
         local step = FrameTime() * 7
         local hipBlend = math.Approach(self.SPHipBlend or 0, ready and hip and 1 or 0, step)
@@ -258,10 +275,13 @@ if CLIENT then
             self.ViewModelOffsetPos = self.ViewModelOffset * hipBlend + self.Offset * blend
         end
 
-        self.ForegripParent = ready and hip and self.SPSprintGrip and "sprint" or "normal"
-        if ready and (aiming or hip) then
-            updatePose(self, vm, aiming)
+        if ready and (aiming or hip or running) then
+            updatePose(self, vm, aiming, running)
         end
+        -- Let the native sprint sequences animate both arms. Keep sprint shots one-handed.
+        local seq = vm:GetSequenceName(vm:GetSequence())
+        local firing = seq == "fire" or seq == "fire2"
+        self.ForegripParent = ready and self.SPSprintGrip and not aiming and firing and "sprint" or "normal"
         weapons.GetStored("cw_base").drawViewModel(self)
     end
 
@@ -453,5 +473,3 @@ function SWEP:DrawWeaponSelection(x, y, wide, tall, alpha)
 		draw.SimpleText(self.IconLetter, self.SelectFont, x + wide / 2, y + tall * 0.2, simpleTextColor, TEXT_ALIGN_CENTER)
 	end
 end
-
-/*/
