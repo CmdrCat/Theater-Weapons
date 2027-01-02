@@ -173,7 +173,7 @@ end
 if CLIENT then
     SWEP.SelectIcon = surface.GetTextureID("vgui/apex_re45")
     killicon.Add("cw_smartpistol", "vgui/apex_killicon_re45", Color(100, 235, 255))
-    SWEP.MuzzleEffect = "muzzleflash_pistol"
+    SWEP.MuzzleEffect = "muzzleflash_suppressed"
     SWEP.MuzzleAttachmentName = "1"
     SWEP.Shell = "smallshell"
 	SWEP.ShellScale = 0.7

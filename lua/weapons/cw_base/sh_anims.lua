@@ -1,5 +1,10 @@
 local SP = game.SinglePlayer()
 
+local function isReloadAnimation(anim)
+	anim = string.lower(anim)
+	return anim:find("reload", 1, true) or anim:find("insert", 1, true) or anim:find("pump", 1, true)
+end
+
 -- lol
 function SWEP:sendWeaponAnim(anim, speed, cycle, override, ent)
 	-- what the fuck are you doing without an anim name
@@ -10,6 +15,10 @@ function SWEP:sendWeaponAnim(anim, speed, cycle, override, ent)
 	-- make sure we don't set/send nil args
 	speed = speed or 1
 	cycle = cycle or 0
+
+	if ent == nil and self._AkimboFireAnimTarget ~= nil then
+		ent = self._AkimboFireAnimTarget
+	end
 	
 	-- prediction is disabled in SP, so just send the anim via UMSG
 	if SP and SERVER then
@@ -21,6 +30,15 @@ function SWEP:sendWeaponAnim(anim, speed, cycle, override, ent)
 		umsg.End()
 		
 		return
+	end
+
+	-- Clip1 reloads belong to the mirrored model; Clip2 reloads belong to the main model.
+	if self.isDualwield and isReloadAnimation(anim) then
+		if ent == nil then
+			ent = 1
+		elseif type(ent) == "number" and (ent == 1 or ent == 2) then
+			ent = self.CW_VM
+		end
 	end
 	
 	if self.animCallbacks and self.animCallbacks[anim] then
@@ -185,7 +203,8 @@ if CLIENT then
 	
 	usermessage.Hook("CW20_ANIMATE", CW20_ANIMATE)
 	
-	local function CW20_EFFECTS()
+	local function CW20_EFFECTS(um)
+		local fmode = um:ReadBool() and 1 or nil
 		local ply = LocalPlayer()
 		local wep = ply:GetActiveWeapon()
 		
@@ -193,7 +212,7 @@ if CLIENT then
 			return
 		end
 		
-		wep:makeFireEffects()
+		wep:makeFireEffects(fmode)
 	end
 	
 	usermessage.Hook("CW20_EFFECTS", CW20_EFFECTS)

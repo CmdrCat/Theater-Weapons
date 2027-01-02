@@ -98,14 +98,14 @@ if CLIENT then
 	SWEP.AttachmentModelsVM = {
 		["md_docter"] = { type = "Model", model = "models/wystan/attachments/2octorrds.mdl", bone = "weapon", rel = "", pos = Vector(-0.265, 0.49, 2.96), angle = Angle(0, 0, 0), size = Vector(1, 1, 1)},
 		["md_rmr"] = {model = "models/cw2/attachments/pistolholo.mdl", bone = "weapon", pos = Vector(-0.25, -2.7, -0.39), angle = Angle(0, -90, 0), size = Vector(0.6, 0.6, 0.6)},
-		["md_microt1"] = {model = "models/cw2/attachments/microt1.mdl", bone = "weapon", pos = Vector(-0.01, 0.65, 3.134), angle = Angle(0, 180, 0), size = Vector(0.349, 0.349, 0.349)},
-		["md_elcan"] = { type = "Model", model = "models/bunneh/elcan.mdl", bone = "weapon", rel = "", pos = Vector(-0.3, -1.34, -1.57), angle = Angle(0, 0, 0), size = Vector(0.8, 0.8, 0.8)},
-		["md_acog_fixed"] = { type = "Model", model = "models/wystan/attachments/2cog.mdl", bone = "weapon", rel = "", pos = Vector(-0.315, -4.04, -1.53), angle = Angle(0, 0, 0), size = Vector(0.8, 0.8, 0.8)},
-		["md_thermal"] = { type = "Model", model = "models/bunneh/elcan.mdl", bone = "weapon", rel = "", pos = Vector(-0.3, -1.34, -1.57), angle = Angle(0, 0, 0), size = Vector(0.8, 0.8, 0.8)},
+		["md_microt1"] = {model = "models/cw2/attachments/microt1.mdl", bone = "weapon", pos = Vector(-0.01, 0.65, 3.134), angle = Angle(0, 180, 0), mirrorAngleOffset = Angle(0, 180, 0), size = Vector(0.349, 0.349, 0.349)},
+		["md_elcan"] = { type = "Model", model = "models/bunneh/elcan.mdl", bone = "weapon", rel = "", pos = Vector(-0.3, -1.34, -1.57), angle = Angle(0, 0, 0), mirrorAngleOffset = Angle(0, 180, 0), size = Vector(0.8, 0.8, 0.8)},
+		["md_acog_fixed"] = { type = "Model", model = "models/wystan/attachments/2cog.mdl", bone = "weapon", rel = "", pos = Vector(-0.315, -4.04, -1.53), angle = Angle(0, 0, 0), mirrorAngleOffset = Angle(0, 180, 0), size = Vector(0.8, 0.8, 0.8)},
+		["md_thermal"] = { type = "Model", model = "models/bunneh/elcan.mdl", bone = "weapon", rel = "", pos = Vector(-0.3, -1.34, -1.57), angle = Angle(0, 0, 0), mirrorAngleOffset = Angle(0, 180, 0), size = Vector(0.8, 0.8, 0.8)},
 		["md_nightforce_nxs"] = {model = "models/cw2/attachments/l96_scope.mdl", bone = "weapon", pos = Vector(-0.1, 1.25, 4.19), angle = Angle(0, -90, 0), size = Vector(1, 1, 1)},
 		["md_insight_x2"] = {model = "models/cw2/attachments/pistollaser.mdl", bone = "weapon", pos = Vector(0, 1.36, 1.85), angle = Angle(0, 89.56, 0), size = Vector(0.12, 0.12, 0.12)},
 		["md_csgo_taclight"] = { type = "Model", model = "models/kali/weapons/csgo/eq_taclight_pistol.mdl", bone = "weapon", rel = "", pos = Vector(-0.03, -4.1, -2.67), angle = Angle(0, -90, 0), size = Vector(1, 1, 1)},
-		["md_saker"] = { type = "Model", model = "models/cw2/attachments/556suppressor.mdl", bone = "weapon", rel = "", pos = Vector(0, -0.5, 1.3), angle = Angle(0, 0, 0), size = Vector(0.4, 0.4, 0.4), color = Color(255, 255, 255, 255)}
+		["md_saker"] = { type = "Model", model = "models/cw2/attachments/556suppressor.mdl", bone = "weapon", rel = "", pos = Vector(0, -0.5, 1.3), angle = Angle(0, 0, 0), mirrorAngleOffset = Angle(0, 180, 0), size = Vector(0.4, 0.4, 0.4), color = Color(255, 255, 255, 255)}
 	}
 	
 	SWEP.LaserPosAdjust = Vector(0, 0, 0)

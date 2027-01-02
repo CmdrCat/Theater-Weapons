@@ -107,17 +107,17 @@ SWEP.ForegripOverridePos = {
 }
 
 SWEP.AttachmentModelsVM = {
-	["md_rail"] = { type = "Model", model = "models/wystan/attachments/rail.mdl", bone = "tag_weapon", rel = "", pos = Vector(11.355, 0.316, 2.757), angle = Angle(0, 0, 0), size = Vector(1.33875, 1.33875, 1.33875)},
-	["too_reflex_mrs"] = { type = "Model", model = "models/eftatts/eft_scope_mrs.mdl", bone = "tag_red_dot", rel = "", pos = Vector(11.14, 0, 5.206), angle = Angle(0, 0, 0), adjustment = {min = 10.3, max = 14.75, axis = "x", inverse = true}, size = Vector(0.948, 0.948, 0.948) },
+	["md_rail"] = { type = "Model", model = "models/wystan/attachments/rail.mdl", bone = "tag_weapon", rel = "", pos = Vector(11.355, 0.316, 2.757), angle = Angle(0, 0, 0), mirrorAngleOffset = Angle(0, 180, 0), size = Vector(1.33875, 1.33875, 1.33875)},
+	["too_reflex_mrs"] = { type = "Model", model = "models/eftatts/eft_scope_mrs.mdl", bone = "tag_red_dot", rel = "", pos = Vector(11.14, 0, 5.206), angle = Angle(0, 0, 0), mirrorAngleOffset = Angle(0, 180, 0), adjustment = {min = 10.3, max = 14.75, axis = "x", inverse = true}, size = Vector(0.948, 0.948, 0.948) },
 	["md_microt1"] = {model = "models/cw2/attachments/microt1.mdl", bone = "tag_red_dot", pos = Vector(-0.1, 0, 0.347), angle = Angle(0, -90, 0), size = Vector(0.46, 0.46, 0.46)},
 	["too_reflex_romeo4t"] = { type = "Model", model = "models/eftatts/eft_scope_romeo4t.mdl", bone = "tag_red_dot", rel = "", pos = Vector(-0.25, 0, 0.16), angle = Angle(0, 0, 0), size = Vector(0.9, 0.9, 0.9)},
 	["md_aimpoint"] = {model = "models/wystan/attachments/aimpoint.mdl", bone = "tag_red_dot", pos = Vector(-6.4, 0.275, -5.45), angle = Angle(0, 90, 0), size = Vector(1, 1, 1)},
 	["too_reflex_exps"] = { type = "Model", model = "models/eftatts/eft_scope_exps.mdl", bone = "tag_eotech", rel = "", pos = Vector(0.5, 0, 0.14), angle = Angle(0, 0, 0), size = Vector(.875, .875, .875) },
 
 	["md_saker"] = { type = "Model", model = "models/cw2/attachments/556suppressor.mdl", bone = "tag_silencer", rel = "", pos = Vector(11.429, 0.001, 1.392), angle = Angle(0, 90, 0), size = Vector(1, 1, 1)},
-	["doi_atow_unisuppressor"] = {model = "models/khrcw2/doipack/attachments/unisuppressor.mdl", pos = Vector(28.871, 0, 4.363), angle = Angle(0, 0, 0), size = Vector(1.1, 1.1, 1.1), bone = "tag_silencer"},
+	["doi_atow_unisuppressor"] = {model = "models/khrcw2/doipack/attachments/unisuppressor.mdl", pos = Vector(28.871, 0, 4.363), angle = Angle(0, 0, 0), mirrorAngleOffset = Angle(0, 180, 0), size = Vector(1.1, 1.1, 1.1), bone = "tag_silencer"},
 
-	["ins2_atow_clamplaser"] = {model = "models/khrcw2/ins2pack/attachments/lasers/laserrifle.mdl", pos = Vector(-14.499, -4.358, 8.66), angle = Angle(0, 0, 0), size = Vector(1.9, 1.9, 1.9), bone = "tag_weapon"},
+	["ins2_atow_clamplaser"] = {model = "models/khrcw2/ins2pack/attachments/lasers/laserrifle.mdl", pos = Vector(-14.499, -4.358, 8.66), angle = Angle(0, 0, 0), mirrorAngleOffset = Angle(0, 180, 0), size = Vector(1.9, 1.9, 1.9), bone = "tag_weapon"},
 }
 
 end

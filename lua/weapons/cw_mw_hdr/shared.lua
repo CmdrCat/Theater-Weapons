@@ -123,18 +123,19 @@ if CLIENT then
         updateIrons(self)
     end
 
-    function SWEP:_drawAttachmentModel(data)
-        local part, parent = data.ent, self.CW_VM
+    function SWEP:_drawAttachmentModel(data, vm)
+        local part, parent = data.ent, vm or self.CW_VM
         if not IsValid(part) then return end
         -- Only the irons share the rifle skeleton. CW2 positions all other models.
         if data ~= self.AttachmentModelsVM.hdr_iron then
-            if part:GetParent() == parent then
+            if part:GetParent() == self.CW_VM or part:GetParent() == self.CW_VM2 then
                 part:RemoveEffects(EF_BONEMERGE)
                 part:SetParent(NULL)
             end
-            return weapons.GetStored("cw_base")._drawAttachmentModel(self, data)
+            return weapons.GetStored("cw_base")._drawAttachmentModel(self, data, parent)
         end
         if part:GetParent() ~= parent then
+            part:RemoveEffects(EF_BONEMERGE)
             part:SetParent(parent)
             part:AddEffects(EF_BONEMERGE)
         end

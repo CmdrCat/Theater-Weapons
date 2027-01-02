@@ -218,6 +218,8 @@ SWEP.RunStateVelocity = 1.2
 SWEP.ActiveAttachments = {}
 SWEP._activeSequences = {}
 SWEP.GlobalDelay = 0
+SWEP.GlobalDelayPrimary = 0
+SWEP.GlobalDelaySecondary = 0
 SWEP.PresetLoadDelay = 0
 SWEP.ForcedStateTime = 0
 SWEP.BoltBonePositionRecoverySpeed = 40 -- how fast does the bolt bone move back into it's initial position after the weapon has fired
@@ -270,6 +272,8 @@ SWEP.AddSpread = 0
 SWEP.SpreadWait = 0
 SWEP.AddSpreadSpeed = 1
 SWEP.ReloadWait = 0
+SWEP.ReloadWaitPrimary = 0
+SWEP.ReloadWaitSecondary = 0
 SWEP.ReloadSpeed = 1
 SWEP.DrawSpeed = 1
 SWEP.SemiAutoTriggerBuffer = 0.5
@@ -361,6 +365,32 @@ local tbl, tbl2
 function SWEP:IndividualInitialize()
 end
 
+function SWEP:syncDualWieldClipSize()
+	if not self.isDualwield then
+		return
+	end
+
+	local oldClipSize = self.Secondary.ClipSize
+	local newClipSize = self.Primary.ClipSize
+	local chamberExtra = self.Chamberable and 1 or 0
+	local oldMax = oldClipSize + chamberExtra
+	local newMax = newClipSize + chamberExtra
+	local clip = self:Clip2()
+
+	self.Secondary.ClipSize = newClipSize
+	self.Secondary.ClipSize_Orig = self.Primary.ClipSize_Orig
+
+	if clip > newMax then
+		self:SetClip2(newMax)
+	elseif newClipSize > oldClipSize then
+		if clip == oldMax then
+			self:SetClip2(newMax)
+		elseif clip == oldClipSize then
+			self:SetClip2(newClipSize)
+		end
+	end
+end
+
 function SWEP:ActivateDualwield()
     -- toggle attachmentequipped flag
     self.AttachmentEquipped = true
@@ -382,6 +412,10 @@ function SWEP:ActivateDualwield()
     self.Secondary.Auto           = self.Primary.Auto
 
 	self.isDualwield = true
+	self.GlobalDelayPrimary = self.GlobalDelay or 0
+	self.GlobalDelaySecondary = self.GlobalDelay or 0
+	self.ReloadWaitPrimary = self.ReloadWait or 0
+	self.ReloadWaitSecondary = self.ReloadWait or 0
 
     if CLIENT then
         -- change the model to the akimbo viewmodel
@@ -391,19 +425,33 @@ function SWEP:ActivateDualwield()
         self.CW_VM2 = self:createManagedCModel(self.ViewModel_AkimboR, RENDERGROUP_BOTH)
         self.CW_VM2:SetNoDraw(true)
         self.CW_VM2:SetupBones()
-		local mtr = Matrix()
-		mtr:Scale(Vector(1, -1, 1))
-		
-		self.CW_VM2:EnableMatrix("RenderMultiply", mtr)
+		if self.BoltBone then
+			self:setupBoltBone()
+		end
+		self.vmBones2 = {}
+		for _, bone in ipairs(self.vmBones or {}) do
+			if bone.boneName then
+				self.vmBones2[bone.boneName] = self.CW_VM2:LookupBone(bone.boneName)
+			end
+		end
+		if not self.ViewModelFlip then
+			local mtr = Matrix()
+			mtr:Scale(Vector(1, -1, 1))
+			self.CW_VM2:EnableMatrix("RenderMultiply", mtr)
+		end
 
-        -- ...a second set of hands for that second gun...
-        local arms = self.Owner:GetHands()
-        self.CW_CSTM_ARMS2 = self:createManagedCModel(arms:GetModel(), RENDERGROUP_BOTH)
-        self.CW_CSTM_ARMS2:SetNoDraw(true)
-        self.CW_CSTM_ARMS2:SetupBones()
-        self.CW_CSTM_ARMS2:SetParent(self.CW_VM2)
-        self.CW_CSTM_ARMS2:AddEffects(EF_BONEMERGE)
-        self.CW_CSTM_ARMS2:AddEffects(EF_BONEMERGE_FASTCULL)
+        -- Add separate hands only for viewmodels that don't include their own.
+        if self.UseHands then
+            local arms = self.Owner:GetHands()
+            if IsValid(arms) then
+                self.CW_CSTM_ARMS2 = self:createManagedCModel(arms:GetModel(), RENDERGROUP_BOTH)
+                self.CW_CSTM_ARMS2:SetNoDraw(true)
+                self.CW_CSTM_ARMS2:SetupBones()
+                self.CW_CSTM_ARMS2:SetParent(self.CW_VM2)
+                self.CW_CSTM_ARMS2:AddEffects(EF_BONEMERGE)
+                self.CW_CSTM_ARMS2:AddEffects(EF_BONEMERGE_FASTCULL)
+            end
+        end
 
         -- and a second worldmodel
         if self.WM then
@@ -470,12 +518,20 @@ function SWEP:DisableDualwield()
     self.Animations = self.Animations_Normal
     self.NormalHoldType = self.NormalHoldType_Orig
 
-    -- put ammo back into the reserve
+    -- keep the main/right gun's clip and return the mirrored gun's clip to reserve
     if SERVER then
-        self.Owner:GiveAmmo(self:Clip2(), self.Secondary.Ammo, true)
+        self.Owner:GiveAmmo(self:Clip1(), self.Primary.Ammo, true)
+        self:SetClip1(self:Clip2())
+        self:SetClip2(0)
     end
 
     -- disable secondary fire mode
+	self.GlobalDelay = math.max(self.GlobalDelay or 0, self.GlobalDelayPrimary or 0, self.GlobalDelaySecondary or 0)
+	self.ReloadWait = math.max(self.ReloadWait or 0, self.ReloadWaitPrimary or 0, self.ReloadWaitSecondary or 0)
+	self.GlobalDelayPrimary = nil
+	self.GlobalDelaySecondary = nil
+	self.ReloadWaitPrimary = nil
+	self.ReloadWaitSecondary = nil
     self.isDualwield = nil
     self.Secondary.ClipSize 	= -1
 	self.Secondary.ClipSize_Orig = nil
@@ -494,6 +550,8 @@ function SWEP:DisableDualwield()
             self.CW_VM2:Remove()
             self.CW_VM2 = nil
         end
+		self.vmBones2 = nil
+        self.AkimboRecoilStates = nil
 
         -- ... and hands ...
         if self.CW_CSTM_ARMS2 then
@@ -535,6 +593,9 @@ function SWEP:DisableDualwield()
 	if self.BoltBone_Orig then
 		self.BoltBone = self.BoltBone_Orig
 		self.HoldBoltWhileEmpty = true
+	end
+	if CLIENT and self.BoltBone then
+		self:setupBoltBone()
 	end
 	
 	self.CalcViewCamera = "Camera"
@@ -917,7 +978,7 @@ function SWEP:Holster(wep)
 		return false
 	end
 	
-	if self.ReloadDelay then
+	if self.ReloadDelay or (self.isDualwield and self.RightReloadDelay) then
 		return false
 	end
 	
@@ -974,14 +1035,81 @@ end
 
 local mag, ammo
 
+local function getAkimboReloadAmmo(self, rightSide, mag, clipSize, ammo)
+	local needed = math.max(clipSize - mag, 0)
+	local otherReloadActive
+
+	if rightSide then
+		otherReloadActive = self.ReloadDelay
+	else
+		otherReloadActive = self.RightReloadDelay
+	end
+
+	if not self.isDualwield or self.Primary.Ammo ~= self.Secondary.Ammo or not otherReloadActive then
+		return math.min(needed, ammo)
+	end
+
+	local primaryNeeded = math.max(self.Primary.ClipSize - self:Clip1(), 0)
+	local secondaryNeeded = math.max(self.Secondary.ClipSize - self:Clip2(), 0)
+
+	if ammo >= primaryNeeded + secondaryNeeded then
+		return rightSide and secondaryNeeded or primaryNeeded
+	end
+
+	local halfAmmo = math.floor(ammo / 2)
+	local primaryShare = math.min(primaryNeeded, halfAmmo)
+	local secondaryShare = math.min(secondaryNeeded, halfAmmo)
+	local remainingAmmo = ammo - primaryShare - secondaryShare
+
+	if remainingAmmo > 0 and primaryNeeded > primaryShare and secondaryNeeded > secondaryShare then
+		primaryShare = primaryShare + 1
+		remainingAmmo = remainingAmmo - 1
+	end
+
+	local extraPrimary = math.min(primaryNeeded - primaryShare, remainingAmmo)
+	primaryShare = primaryShare + extraPrimary
+	remainingAmmo = remainingAmmo - extraPrimary
+	secondaryShare = secondaryShare + math.min(secondaryNeeded - secondaryShare, remainingAmmo)
+
+	return rightSide and secondaryShare or primaryShare
+end
+
+local function setReloadFireDelay(self, rightSide, time)
+	if self.isDualwield then
+		if rightSide then
+			self:SetNextSecondaryFire(time)
+			self.GlobalDelaySecondary = time
+		else
+			self:SetNextPrimaryFire(time)
+			self.GlobalDelayPrimary = time
+		end
+	else
+		self:SetNextPrimaryFire(time)
+		self:SetNextSecondaryFire(time)
+		self.GlobalDelay = time
+	end
+end
+
 function SWEP:Reload()
 	CT = CurTime()
 	
-	if self.ReloadDelay or CT < self.ReloadWait or self.dt.State == CW_ACTION or self.ShotgunReloadState != 0 then
+	if self.dt.State == CW_ACTION then
 		return
 	end
 	
-	if CT < self.GlobalDelay then
+	local leftAkimboBusy = false
+	local rightAkimboBusy = false
+
+	if self.isDualwield then
+		leftAkimboBusy = self.ReloadDelay or (self.ShotgunReloadState or 0) ~= 0 or CT < self.GlobalDelay
+		rightAkimboBusy = self.RightReloadDelay or (self.RightShotgunReloadState or 0) ~= 0 or CT < self.GlobalDelay
+
+		if leftAkimboBusy and rightAkimboBusy then
+			return
+		end
+	elseif self.ReloadDelay or CT < self.ReloadWait or self.ShotgunReloadState != 0 then
+		return
+	elseif CT < self.GlobalDelay then
 		return
 	end
 	
@@ -1009,7 +1137,7 @@ function SWEP:Reload()
 		return
 	end
 	
-	if not overrideMagCheck then
+	if not self.isDualwield and not overrideMagCheck then
 		if (self.Chamberable and mag >= self.Primary.ClipSize_Orig + 1) then
 			return
 		end
@@ -1019,10 +1147,13 @@ function SWEP:Reload()
 	if self.isDualwield then
 		local mag2 = self:Clip2()
 		local ammo2 = self.Owner:GetAmmoCount(self.Secondary.Ammo)
-		local mag1 = self:Clip1()
+		local secondaryReloadCapacity = self.Secondary.ClipSize
+		if self.Chamberable then
+			secondaryReloadCapacity = (self.Secondary.ClipSize_Orig or self.Secondary.ClipSize) + 1
+		end
 
-		if not self.RightReloadDelay then
-			if overrideMagCheck or mag2 < self.Secondary.ClipSize then
+		if not rightAkimboBusy then
+			if overrideMagCheck or mag2 < secondaryReloadCapacity then
 				if overrideAmmoCheck or ammo2 > 0 then
 					if self.Owner:KeyPressed(IN_RELOAD) then
 						if ammo2 > 0 then
@@ -1041,6 +1172,14 @@ function SWEP:Reload()
 		if self.Owner:GetAmmoCount(self.Primary.Ammo) == 0 then
 			return
 		end
+	end
+
+	if self.isDualwield and leftAkimboBusy then
+		return
+	end
+
+	if self.isDualwield and not overrideMagCheck and self.Chamberable and mag >= self.Primary.ClipSize_Orig + 1 then
+		return
 	end
 	
 	if not self.Chamberable and mag >= self.Primary.ClipSize then
@@ -1074,9 +1213,7 @@ function SWEP:beginReload()
 
 		self.WasEmpty = mag == 0
 		self.ReloadDelay = time
-		self:SetNextPrimaryFire(time)
-		self:SetNextSecondaryFire(time)
-		self.GlobalDelay = time
+		setReloadFireDelay(self, false, time)
 		self.ShotgunReloadState = 1
 		self.ForcedReloadStop = false
 		
@@ -1084,21 +1221,15 @@ function SWEP:beginReload()
 			if self.Animations["reload_start_empty"] and self.WasEmpty then
 				self:sendWeaponAnim("reload_start_empty", self.ReloadSpeed)
 				self.ReloadDelay = time_empty
-				self:SetNextPrimaryFire(time_empty)
-				self:SetNextSecondaryFire(time_empty)
-				self.GlobalDelay = time_empty
+				setReloadFireDelay(self, false, time_empty)
 			elseif self.Animations["reload_start_one"] and self:Clip1() == 1 then
 				self:sendWeaponAnim("reload_start_one", self.ReloadSpeed)
 				self.ReloadDelay = time
-				self:SetNextPrimaryFire(time)
-				self:SetNextSecondaryFire(time)
-				self.GlobalDelay = time
+				setReloadFireDelay(self, false, time)
 			else
 				self:sendWeaponAnim("reload_start", self.ReloadSpeed)
 				self.ReloadDelay = time
-				self:SetNextPrimaryFire(time)
-				self:SetNextSecondaryFire(time)
-				self.GlobalDelay = time
+				setReloadFireDelay(self, false, time)
 			end
 			
 			mag, ammo = self:Clip1(), self.Owner:GetAmmoCount(self.Primary.Ammo)
@@ -1147,9 +1278,7 @@ function SWEP:beginReload()
 		reloadHalt = reloadHalt / self.ReloadSpeed
 		
 		self.ReloadDelay = CT + reloadTime
-		self:SetNextPrimaryFire(CT + reloadHalt)
-		self:SetNextSecondaryFire(CT + reloadHalt)
-		self.GlobalDelay = CT + reloadHalt
+		setReloadFireDelay(self, false, CT + reloadHalt)
 				
 		if self.reloadAnimFunc then
 			self:reloadAnimFunc(mag)
@@ -1192,9 +1321,8 @@ function SWEP:beginRightReload()
 		local altReloadSpeed = (self.Altmode and self.Altmode.ReloadSpeed) or self.ReloadSpeed or 1
 		self.RightWasEmpty = mag == 0
 
-	--	self.GlobalDelay = reloadHalt
 		self.RightReloadDelay = reloadHalt
-		self:SetNextSecondaryFire( reloadHalt )
+		setReloadFireDelay(self, true, reloadHalt)
 
 		self.RightShotgunReloadState = 1
 		self.RightForcedReloadStop = false
@@ -1256,9 +1384,8 @@ function SWEP:beginRightReload()
 		reloadTime = reloadTime / self.ReloadSpeed
 		reloadHalt = reloadHalt / self.ReloadSpeed
 
-		self.GlobalDelay = CT + reloadHalt
 		self.RightReloadDelay = CT + reloadTime
-		self:SetNextSecondaryFire( CT + reloadHalt )
+		setReloadFireDelay(self, true, CT + reloadHalt)
 
 		self:sendWeaponAnim( self:Reload2Animation(), self.ReloadSpeed, 0, true, 1 )
 
@@ -1286,30 +1413,10 @@ function SWEP:finishReload()
 				self.Owner:RemoveAmmo(self.ReloadAmount, self.Primary.Ammo)
 			end
 		else
-			if mag > 0 then
-				if ammo >= self.Primary.ClipSize - mag then
-					if SERVER then
-						self:SetClip1(math.Clamp(self.Primary.ClipSize, 0, self.Primary.ClipSize))
-						self.Owner:RemoveAmmo(self.Primary.ClipSize - mag, self.Primary.Ammo)
-					end
-				else
-					if SERVER then
-						self:SetClip1(math.Clamp(mag + ammo, 0, self.Primary.ClipSize))
-						self.Owner:RemoveAmmo(ammo, self.Primary.Ammo)
-					end
-				end
-			else
-				if ammo >= self.Primary.ClipSize then
-					if SERVER then
-						self:SetClip1(math.Clamp(self.Primary.ClipSize, 0, self.Primary.ClipSize))
-						self.Owner:RemoveAmmo(self.Primary.ClipSize, self.Primary.Ammo)
-					end
-				else
-					if SERVER then
-						self:SetClip1(math.Clamp(ammo, 0, self.Primary.ClipSize))
-						self.Owner:RemoveAmmo(ammo, self.Primary.Ammo)
-					end
-				end
+			local reloadAmmo = getAkimboReloadAmmo(self, false, mag, self.Primary.ClipSize, ammo)
+			if SERVER then
+				self:SetClip1(math.Clamp(mag + reloadAmmo, 0, self.Primary.ClipSize))
+				self.Owner:RemoveAmmo(reloadAmmo, self.Primary.Ammo)
 			end
 		end
 	end
@@ -1321,31 +1428,11 @@ end
 
 function SWEP:finishRightReload()
 	local mag, ammo = self:Clip2(), self.Owner:GetAmmoCount(self.Secondary.Ammo)
+	local reloadAmmo = getAkimboReloadAmmo(self, true, mag, self.Secondary.ClipSize, ammo)
 
-	if mag > 0 then
-		if ammo >= self.Secondary.ClipSize - mag then
-			if SERVER then
-				self:SetClip2( math.Clamp(self.Secondary.ClipSize, 0, self.Secondary.ClipSize) )
-				self.Owner:RemoveAmmo( self.Secondary.ClipSize - mag, self.Secondary.Ammo )
-			end
-		else
-			if SERVER then
-				self:SetClip2( math.Clamp(mag + ammo, 0, self.Secondary.ClipSize) )
-				self.Owner:RemoveAmmo(ammo, self.Secondary.Ammo)
-			end
-		end
-	else
-		if ammo >= self.Secondary.ClipSize then
-			if SERVER then
-				self:SetClip2( math.Clamp(self.Secondary.ClipSize, 0, self.Secondary.ClipSize) )
-				self.Owner:RemoveAmmo(self.Secondary.ClipSize, self.Secondary.Ammo)
-			end
-		else
-			if SERVER then
-				self:SetClip2( math.Clamp(ammo, 0, self.Secondary.ClipSize) )
-				self.Owner:RemoveAmmo(ammo, self.Secondary.Ammo)
-			end
-		end
+	if SERVER then
+		self:SetClip2(math.Clamp(mag + reloadAmmo, 0, self.Secondary.ClipSize))
+		self.Owner:RemoveAmmo(reloadAmmo, self.Secondary.Ammo)
 	end
 
 	self.RightReloadDelay = nil
@@ -1380,6 +1467,12 @@ function SWEP:CycleFiremodes()
 		self:SetNextPrimaryFire(CT + 0.25)
 		self:SetNextSecondaryFire(CT + 0.25)
 		self.ReloadWait = CT + 0.25
+		if self.isDualwield then
+			self.GlobalDelayPrimary = CT + 0.25
+			self.GlobalDelaySecondary = CT + 0.25
+			self.ReloadWaitPrimary = CT + 0.25
+			self.ReloadWaitSecondary = CT + 0.25
+		end
 	end
 end
 
@@ -1744,11 +1837,14 @@ function SWEP:Think()
 						self.ShotgunReloadState = 0
 						
 						local time = self.ReloadFinishWait / self.ReloadSpeed
-						self:SetNextPrimaryFire(time)
-						self:SetNextSecondaryFire(time)
-						self.ReloadWait = time
+						setReloadFireDelay(self, false, time)
+						self.ReloadWaitPrimary = time
 						self.ReloadDelay = nil
-						self.GlobalDelay = CT + (self.ReloadFinishWait or 0)
+						if self.isDualwield then
+							self.GlobalDelayPrimary = CT + (self.ReloadFinishWait or 0)
+						else
+							self.GlobalDelay = CT + (self.ReloadFinishWait or 0)
+						end
 					else
 						local canInsertMore = false
 						local waitTime = self.ReloadFinishWait
@@ -1766,9 +1862,8 @@ function SWEP:Think()
 						self.ShotgunReloadState = 0
 						
 						local time = CT + waitTime / self.ReloadSpeed
-						self:SetNextPrimaryFire(time)
-						self:SetNextSecondaryFire(time)
-						self.ReloadWait = time
+						setReloadFireDelay(self, false, time)
+						self.ReloadWaitPrimary = time
 						
 						if not canInsertMore then
 							self.ReloadDelay = nil
@@ -1787,9 +1882,11 @@ function SWEP:Think()
 						self.ShotgunReloadState = 0
 						
 						local time = 0.25 / self.ReloadSpeed
-						self:SetNextPrimaryFire(time)
-						self:SetNextSecondaryFire(time)
-						self.ReloadWait = time
+						if self.isDualwield then
+							time = CT + time
+						end
+						setReloadFireDelay(self, false, time)
+						self.ReloadWaitPrimary = time
 						self.ReloadDelay = nil
 					else
 						local canInsertMore = false
@@ -1804,9 +1901,8 @@ function SWEP:Think()
 						self.ShotgunReloadState = 0
 						
 						local time = CT + waitTime / self.ReloadSpeed
-						self:SetNextPrimaryFire(time)
-						self:SetNextSecondaryFire(time)
-						self.ReloadWait = time
+						setReloadFireDelay(self, false, time)
+						self.ReloadWaitPrimary = time
 						
 						if not canInsertMore then
 							self.ReloadDelay = nil
@@ -1824,7 +1920,7 @@ function SWEP:Think()
 		end
 
 		if self.RightShotgunReloadState == 1 then
-			if self.Owner:KeyPressed(IN_ATTACK) and self:Clip2() ~= 0 then
+			if self.Owner:KeyPressed(IN_ATTACK2) and self:Clip2() ~= 0 then
 				self.RightShotgunReloadState = 2
 				self.RightForcedReloadStop = true
 			end
@@ -1863,7 +1959,7 @@ function SWEP:Think()
 				end
 			end
 		elseif self.RightShotgunReloadState == 2 then
-			if self.Owner:KeyPressed(IN_ATTACK) then
+			if self.Owner:KeyPressed(IN_ATTACK2) then
 				self.RightShotgunReloadState = 2
 				self.RightForcedReloadStop = true
 			end
@@ -1878,8 +1974,9 @@ function SWEP:Think()
 						end
 						self.RightShotgunReloadState = 0
 						
-						local time = self.ReloadFinishWait / self.ReloadSpeed
-						self:SetNextSecondaryFire(time)
+						local time = CT + self.ReloadFinishWait / self.ReloadSpeed
+						setReloadFireDelay(self, true, time)
+						self.ReloadWaitSecondary = time
 						self.RightReloadDelay = nil
 					else
 						local canInsertMore = false
@@ -1900,7 +1997,8 @@ function SWEP:Think()
 						self.RightShotgunReloadState = 0
 						
 						local time = CT + waitTime / self.ReloadSpeed
-						self:SetNextSecondaryFire(time)
+						setReloadFireDelay(self, true, time)
+						self.ReloadWaitSecondary = time
 						
 						if not canInsertMore then
 							self.RightReloadDelay = nil
@@ -2034,13 +2132,20 @@ function SWEP:updateADSViewKickMultiplier()
 	self.ADSViewKickMultiplier = self:getADSViewKickMultiplier()
 end
 
-function SWEP:simulateRecoil()
+function SWEP:simulateRecoil(rightSide)
 	local adsKickMult = self.ADSViewKickMultiplier or self.ADSViewKickMultiplier_Orig or 1
+	local fireMove
 	
 	if self.dt.State == CW_AIMING or self.dt.BipodDeployed then
-		self.FireMove = math.Clamp(self.FireMoveMod * adsKickMult * 0.4, 0, 3)
+		fireMove = math.Clamp(self.FireMoveMod * adsKickMult * 0.4, 0, 3)
 	else
-		self.FireMove = 0.4
+		fireMove = 0.4
+	end
+
+	if self.isDualwield and self.CW_VM2 then
+		self:getAkimboRecoilState(rightSide).fireMove = fireMove
+	else
+		self.FireMove = fireMove
 	end
 	
 	if self.dt.State ~= CW_AIMING and not self.freeAimOn then
@@ -2059,7 +2164,7 @@ function SWEP:simulateRecoil()
 	self.lastShotTime = CurTime() + math.Clamp(self.FireDelay * 3, 0, 0.3) -- save the last time we shot
 	
 	if self.BoltBone then
-		self:offsetBoltBone()
+		self:offsetBoltBone(rightSide)
 	end
 	
 	if self.LuaViewmodelRecoil then
@@ -2069,7 +2174,7 @@ function SWEP:simulateRecoil()
 			self.LuaVMRecoilLowerSpeed = 0
 			
 			if not self.dt.BipodDeployed then
-				self:makeVMRecoil()
+				self:makeVMRecoil(nil, rightSide)
 			end
 		end
 	end
@@ -2116,6 +2221,17 @@ function SWEP:playFireAnim()
 		self:sendWeaponAnim("fire_dry")
 	else
 		self:sendWeaponAnim("fire", self.FireAnimSpeed)
+	end
+end
+
+function SWEP:playCustomAkimboFireAnim(rightSide)
+	local previousTarget = self._AkimboFireAnimTarget
+	self._AkimboFireAnimTarget = rightSide and 1 or nil
+
+	local ok, err = pcall(self.fireAnimFunc, self, rightSide)
+	self._AkimboFireAnimTarget = previousTarget
+	if not ok then
+		error(err, 0)
 	end
 end
 
@@ -2252,14 +2368,10 @@ function SWEP:PrimaryAttack()
 			return false
 		end
 
-		if self.RightReloadDelay then
-			return
-		end
-
-		local mag2 = self:Clip2()
+		local mag1 = self:Clip1()
 		local CT = CurTime()
 
-		if mag2 == 0 then
+		if mag1 == 0 then
 			if self.wpnEmptyType == "pistol" then
 				self:EmitSound( "MW3_DRYFIRE_PISTOL", 100, 100 )
 			elseif self.wpnEmptyType == "smg" then
@@ -2314,9 +2426,9 @@ function SWEP:PrimaryAttack()
 
 			if self.fireAnimFunc then
 				if self:shouldPlayFireAnim() then
-					self:fireAnimFunc(true)
+					self:playCustomAkimboFireAnim(true)
 				end
-			elseif self:Clip2() == 1 and self.Animations["fire_last_right"] then
+			elseif self:Clip1() == 1 and self.Animations["fire_last_right"] then
 				self:sendWeaponAnim( "fire_last", self.FireAnimSpeed or 1, 0, true, 1 )
 			else
 				self:sendWeaponAnim( "fire", self.FireAnimSpeed or 1, 0, true, 1 )
@@ -2327,23 +2439,26 @@ function SWEP:PrimaryAttack()
 					CustomizableWeaponry.grenadeTypes.createGrenadeEntity(self, "bo_grenade_chinalake")
 				end
 			else
+				self._AkimboTracerHand = "mirrored"
 				self:FireBullet( self.Damage, self.CurCone, self.ClumpSpread, self.Shots )
 			end
 
 			self:makeFireEffects( 1 )
 
 			if CLIENT then
-				self:simulateRecoil()
+				self:simulateRecoil(true)
 			end
 
 			self:addFireSpread(CT)
 
 			if SP and SERVER then
-				SendUserMessage("CW_Recoil", self.Owner)
+				umsg.Start("CW_Recoil", self.Owner)
+					umsg.Bool(true)
+				umsg.End()
 			end
 
 			if self.GlobalDelayOnShoot then
-				self.GlobalDelay = CT + self.GlobalDelayOnShoot
+				self.GlobalDelayPrimary = CT + self.GlobalDelayOnShoot
 			end
 		end
 
@@ -2352,13 +2467,13 @@ function SWEP:PrimaryAttack()
 		local suppressAmmoUsage = CustomizableWeaponry.callbacks.processCategory(self, "shouldSuppressAmmoUsage")
 		if not suppressAmmoUsage then
 			local num = self.AmmoPerShot or 1
-			if self:Clip2() > 0 then
-				self:SetClip2( self:Clip2() - num )
+			if self:Clip1() > 0 then
+				self:SetClip1( self:Clip1() - num )
 			end
 		end
 
 		self:SetNextPrimaryFire( CT + (self.FireDelay or 0.05) )
-		self.ReloadWait = CT + (self.FireDelay or 0.05)
+		self.ReloadWaitPrimary = CT + (self.WaitForReloadAfterFiring and self.WaitForReloadAfterFiring or self.FireDelay or 0.05)
 
 		if self.Primary.Automatic == false and self.SemiAutoTriggerBuffer and self.SemiAutoTriggerBuffer > 0 then
 			self.SemiAutoTriggerBufferUntil = CT + self.SemiAutoTriggerBuffer
@@ -2446,7 +2561,9 @@ function SWEP:PrimaryAttack()
 		self:addFireSpread(CT)
 		
 		if SP and SERVER then
-			SendUserMessage("CW_Recoil", self.Owner)
+			umsg.Start("CW_Recoil", self.Owner)
+				umsg.Bool(false)
+			umsg.End()
 		end
 		
 		-- apply a global delay after shooting, if there is one
@@ -2537,20 +2654,22 @@ function SWEP:reloadM203()
 	end)
 end
 
-function SWEP:makeFireEffects()
+function SWEP:makeFireEffects(fmode)
 	if SP and SERVER then
 		-- god damn prediction disabled in SP
-		SendUserMessage("CW20_EFFECTS")
+		umsg.Start("CW20_EFFECTS")
+			umsg.Bool(fmode == 1)
+		umsg.End()
 		return
 	end
 	
 	if CLIENT then
 		if self.MuzzleEffect then
-			self:CreateMuzzle()
+			self:CreateMuzzle(fmode)
 		end
 		
 		if self.Shell then
-			self:CreateShell()
+			self:CreateShell(nil, fmode)
 		end
 	end
 end
@@ -2658,21 +2777,21 @@ function SWEP:MakeRecoil(mod)
 end
 
 function SWEP:SecondaryAttack()
-	if self.ShotgunReloadState != 0 then
-		return
-	end
-	
-	if self.ReloadDelay then
-		return
-	end
-	
 	if self.isDualwield then
+		if (self.RightShotgunReloadState or 0) != 0 or self.RightReloadDelay then
+			return
+		end
+
 		local sideDelay = self.GlobalDelaySecondary or 0
 
 		if CurTime() < sideDelay or CurTime() < self.GlobalDelay then
 			return false
 		end
 	else
+		if self.ShotgunReloadState != 0 or self.ReloadDelay then
+			return
+		end
+
 		if CurTime() < self.GlobalDelay then
 			return false
 		end
@@ -2697,10 +2816,10 @@ if self.isDualwield then
 			return
 		end
 
-		local mag1 = self:Clip1()
+		local mag2 = self:Clip2()
 		local CT = CurTime()
 
-		if mag1 == 0 then
+		if mag2 == 0 then
 			if self.wpnEmptyType == "pistol" then
 				self:EmitSound( "MW3_DRYFIRE_PISTOL", 100, 100 )
 			elseif self.wpnEmptyType == "smg" then
@@ -2758,9 +2877,9 @@ if self.isDualwield then
 
 			if self.fireAnimFunc then
 				if self:shouldPlayFireAnim() then
-					self:fireAnimFunc(false)
+					self:playCustomAkimboFireAnim(false)
 				end
-			elseif self:Clip1() == 1 and self.Animations["fire_last"] then
+			elseif self:Clip2() == 1 and self.Animations["fire_last"] then
 				self:sendWeaponAnim( "fire_last", self.FireAnimSpeed or 1, 0, true )
 			else
 				self:sendWeaponAnim( "fire", self.FireAnimSpeed or 1, 0, true )
@@ -2771,19 +2890,22 @@ if self.isDualwield then
 					CustomizableWeaponry.grenadeTypes.createGrenadeEntity(self, "bo_grenade_chinalake")
 				end
 			else
+				self._AkimboTracerHand = "main"
 				self:FireBullet( self.Damage, self.CurCone, self.ClumpSpread, self.Shots )
 			end
 
 			self:makeFireEffects()
 
 			if CLIENT then
-				self:simulateRecoil()
+				self:simulateRecoil(false)
 			end
 
 			self:addFireSpread(CT)
 
 			if SP and SERVER then
-				SendUserMessage("CW_Recoil", self.Owner)
+				umsg.Start("CW_Recoil", self.Owner)
+					umsg.Bool(false)
+				umsg.End()
 			end
 
 			-- apply a global delay after shooting, if there is one
@@ -2797,13 +2919,13 @@ if self.isDualwield then
 		local suppressAmmoUsage = CustomizableWeaponry.callbacks.processCategory(self, "shouldSuppressAmmoUsage")
 		if not suppressAmmoUsage then
 			local num = self.AmmoPerShot or 1
-			if self:Clip1() > 0 then
-				self:SetClip1( self:Clip1() - num )
+			if self:Clip2() > 0 then
+				self:SetClip2( self:Clip2() - num )
 			end
 		end
 
 		self:SetNextSecondaryFire( CT + (self.FireDelay or 0.05) )
-		self.ReloadWait = CT + (self.FireDelay or 0.05)
+		self.ReloadWaitSecondary = CT + (self.WaitForReloadAfterFiring and self.WaitForReloadAfterFiring or self.FireDelay or 0.05)
 
 		return
 	end		-- dualwield fire logic end
@@ -2943,7 +3065,7 @@ if CLIENT then
 	
 	local ply, wep
 	
-	local function GetRecoil()
+	local function GetRecoil(um)
 		ply = LocalPlayer()
 		
 		if not ply:Alive() then
@@ -2957,7 +3079,7 @@ if CLIENT then
 			wep.SpreadWait = CT + wep.SpreadCooldown
 			
 			wep:MakeRecoil()
-			wep:simulateRecoil()
+			wep:simulateRecoil(um:ReadBool())
 			wep:addFireSpread(CT)
 		end
 	end

@@ -82,7 +82,7 @@ SWEP.ForegripOverridePos = {
 	["R Finger4"] = { scale = Vector(1, 1, 1), pos = Vector(0, -.15, 0), angle = Angle(0, 0, 0) },
 	["R Finger02"] = { scale = Vector(1, 1, 1), pos = Vector(0, 0, 0), angle = Angle(5, 5, 0) }},
 
-	["onehand"] = {
+	["akimbo"] = {
 	["L Clavicle"] = { scale = Vector(1, 1, 1), pos = Vector(-2, 2, -30), angle = Angle(0, 0, 0) },
 	["R Finger01"] = { scale = Vector(1, 1, 1), pos = Vector(0, 0, 0), angle = Angle(5, 5, 0) },
 	["ValveBiped.Bip01_L_Forearm"] = { scale = Vector(1, 1, 1), pos = Vector(-.85, .0, .1), angle = Angle(0, 0, 0) },

@@ -86,7 +86,7 @@ if CLIENT then
 	["md_microt1"] = {[1] = Vector(-5, 9, -2), [2] = Vector(5, 0, -30)}}
 
 	SWEP.AttachmentModelsVM = {
-		["md_microt1"] = {model = "models/cw2/attachments/microt1.mdl", bone = "weapon", pos = Vector(0.037, -3.405, -0.942), angle = Angle(180, 0, -90), size = Vector(0.349, 0.349, 0.349), color = Color(255, 255, 255, 0)},
+		["md_microt1"] = {model = "models/cw2/attachments/microt1.mdl", bone = "weapon", pos = Vector(0.037, -3.405, -0.942), angle = Angle(180, 0, -90), mirrorAngleOffset = Angle(0, 0, 180), size = Vector(0.349, 0.349, 0.349), color = Color(255, 255, 255, 0)},
 		["md_tundra9mm"] = {model = "models/cw2/attachments/9mmsuppressor.mdl", bone = "weapon", pos = Vector(0.018, -2.564, 6.34), angle = Angle(0, 0, 90), size = Vector(0.55, 0.55, 0.55)}
 	}
 

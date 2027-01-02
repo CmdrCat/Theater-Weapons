@@ -22,102 +22,90 @@ if CLIENT then
 	local td = {}
 	
 	function att:elementRender()
-		local model = self.AttachmentModelsVM.md_insight_x2.ent
-		local pos = model:GetPos()
-		local ang = self:getLaserAngles(model)
-		local angs = nil
-		
-		if not self.freeAimOn then
-			if self.dt.State == CW_AIMING then
+		local modelData = self.AttachmentModelsVM.md_insight_x2
+		if not modelData or not IsValid(modelData.ent) then
+			return
+		end
+
+		local function drawLaser(pos, sourceAng, mirrored, hand)
+			local ang = Angle(sourceAng.p, sourceAng.y, sourceAng.r)
+			local angs = nil
+			if not self.freeAimOn and self.dt.State == CW_AIMING then
 				angs = self.LaserAngAdjustAim
 			end
-		end
-		
-		angs = angs or self.LaserAngAdjust
-		
-		-- rotate and prepare the position
-		ang:RotateAroundAxis(ang:Right(), angs.p)
-		ang:RotateAroundAxis(ang:Up(), angs.y)
-		ang:RotateAroundAxis(ang:Forward(), angs.r)
-		
-		local dir = ang * 1
-		
-		if not self.freeAimOn then
-			if self.dt.State == CW_AIMING then
+			angs = angs or self.LaserAngAdjust
+
+			ang:RotateAroundAxis(ang:Right(), angs.p)
+			ang:RotateAroundAxis(ang:Up(), angs.y)
+			ang:RotateAroundAxis(ang:Forward(), angs.r)
+
+			local dir = ang * 1
+			if not self.freeAimOn and self.dt.State == CW_AIMING then
 				local vp = self.Owner:GetViewPunchAngles()
-				
 				dir.p = self.Owner:EyeAngles().p + vp.p
 			end
-		end
-		
-		local fw = dir:Forward()
+			local fw = dir:Forward()
 
-		local lpa = att.LaserPosAdjust or self.LaserPosAdjust or Vector(0, 0, 0)
-		local laserPos = pos + ang:Right() * lpa.x + ang:Forward() * lpa.y + ang:Up() * lpa.z
+			local lpa = att.LaserPosAdjust or self.LaserPosAdjust or Vector(0, 0, 0)
+			local offsetX = mirrored and not self.ViewModelFlip and -lpa.x or lpa.x
+			local laserPos = pos + ang:Right() * offsetX + ang:Forward() * lpa.y + ang:Up() * lpa.z
 
-		td.start = laserPos
-		td.endpos = td.start + fw * att.laserRange
-		td.filter = self.Owner
-		
-		local tr = util.TraceLine(td)
-		
-		if not self.lastLaserPos then
-			self.lastLaserPos = tr.HitPos
-		end
-		
-		local dist = att.laserRange * tr.Fraction
-		local uv = math.max(dist / 32, 1)
-		
-		if util.PointContents(tr.HitPos) != CONTENTS_SOLID and not self.NearWall then
-			local renderColor = self:getSightColor(att.name)
-			local laserHQ = GetConVarNumber("cw_laser_quality") > 1
-			
-			-- draw the beam
-			renderColor.a = 255
-			render.SetMaterial(beam)
-			
-			render.DrawBeam(laserPos + fw, laserPos + fw * dist, 1, 1, 0, renderColor)
-			
-			if laserHQ then
-				renderColor.a = 50
-				render.DrawBeam(laserPos + fw, laserPos + fw * dist, 0.6, 0, 0.99, renderColor)
-				
-				renderColor.a = 25
-				render.DrawBeam(laserPos + fw, laserPos + fw * dist, 1, 0, 0.99, renderColor)
+			td.start = laserPos
+			td.endpos = td.start + fw * att.laserRange
+			td.filter = self.Owner
+			local tr = util.TraceLine(td)
+
+			self._laserLastPosByAttachment = self._laserLastPosByAttachment or {}
+			local lastPosByHand = self._laserLastPosByAttachment[att.name]
+			if not lastPosByHand then
+				lastPosByHand = {}
+				self._laserLastPosByAttachment[att.name] = lastPosByHand
 			end
-			
-			-- draw the dot if the model is not out of world bounds
-			renderColor.a = 255
-			
-			render.SetMaterial(laserDot)
-			
-			if GetConVarNumber("cw_laser_blur") >= 1 then
-				render.DrawBeam(self.lastLaserPos, tr.HitPos, 1.5, 0, 0.99, renderColor)
+			local lastLaserPos = lastPosByHand[hand] or tr.HitPos
+			lastPosByHand[hand] = lastLaserPos
 				
-				local dist = math.Clamp(self.lastLaserPos:Distance(tr.HitPos), 0, 2)
+			local dist = att.laserRange * tr.Fraction
+			if util.PointContents(tr.HitPos) != CONTENTS_SOLID and not self.NearWall then
+				local renderColor = self:getSightColor(att.name)
+				local laserHQ = GetConVarNumber("cw_laser_quality") > 1
+				renderColor.a = 255
+				render.SetMaterial(beam)
+				render.DrawBeam(laserPos + fw, laserPos + fw * dist, 1, 1, 0, renderColor)
 
-				dist = 1 - (dist / 2)
-				
-				if dist < 2 then
-					renderColor.a = 255 * dist
+				if laserHQ then
+					renderColor.a = 50
+					render.DrawBeam(laserPos + fw, laserPos + fw * dist, 0.6, 0, 0.99, renderColor)
+					renderColor.a = 25
+					render.DrawBeam(laserPos + fw, laserPos + fw * dist, 1, 0, 0.99, renderColor)
+				end
+
+				renderColor.a = 255
+				render.SetMaterial(laserDot)
+				if GetConVarNumber("cw_laser_blur") >= 1 then
+					render.DrawBeam(lastLaserPos, tr.HitPos, 1.5, 0, 0.99, renderColor)
+					local movement = math.Clamp(lastLaserPos:Distance(tr.HitPos), 0, 2)
+					movement = 1 - (movement / 2)
+					if movement < 2 then
+						renderColor.a = 255 * movement
+						render.DrawSprite(tr.HitPos, 1.5, 1.5, renderColor)
+						if laserHQ then
+							renderColor.a = 33 * movement
+							render.DrawSprite(tr.HitPos, 3, 3, renderColor)
+						end
+					end
+				else
 					render.DrawSprite(tr.HitPos, 1.5, 1.5, renderColor)
-					
 					if laserHQ then
-						renderColor.a = 33 * dist
+						renderColor.a = 33
 						render.DrawSprite(tr.HitPos, 3, 3, renderColor)
 					end
 				end
-			else
-				render.DrawSprite(tr.HitPos, 1.5, 1.5, renderColor)
-				
-				if laserHQ then
-					renderColor.a = 33
-					render.DrawSprite(tr.HitPos, 3, 3, renderColor)
-				end
+
+				lastPosByHand[hand] = tr.HitPos
 			end
-			
-			self.lastLaserPos = tr.HitPos
 		end
+
+		self:forEachLaserPose(modelData, drawLaser)
 	end
 end
 

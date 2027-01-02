@@ -2,6 +2,7 @@ local att = {}
 att.name = "md_tcw_9mm_33rnd"
 att.displayName = "33-Round Magazine"
 att.displayNameShort = "33RND"
+att.clampClipOnAttach = true
 att.SpeedDec = 15
 
 att.statModifiers = {ReloadSpeedMult = -0.05,
@@ -18,13 +19,8 @@ function att:attachFunc()
 	self.Primary.ClipSize_Orig = 33
 	self:loadWeapon()
 
-	if self.MagBoneName then
-		self.CW_VM:ManipulateBoneScale(self.CW_VM:LookupBone(self.MagBoneName), Vector(0.009, 0.009, 0.009))
-	end
-
-	if self.BulletBoneName then
-		self.CW_VM:ManipulateBoneScale(self.CW_VM:LookupBone(self.BulletBoneName), Vector(0.009, 0.009, 0.009))
-	end
+	self:setExtendedMagazineBonesHidden(self.CW_VM, true)
+	self:setExtendedMagazineBonesHidden(self.CW_VM2, true)
 
 	if CLIENT and self.AttachmentModelsVM and self.AttachmentModelsVM.md_tcw_9mm_33rnd then
 		local ent = self.AttachmentModelsVM.md_tcw_9mm_33rnd.ent
@@ -65,12 +61,8 @@ local clip = self:Clip1() or 0
 	self:loadWeapon()
 
 
-	if self.MagBoneName then
-		self.CW_VM:ManipulateBoneScale(self.CW_VM:LookupBone(self.MagBoneName), Vector(1, 1, 1))
-	end
-	if self.BulletBoneName then
-		self.CW_VM:ManipulateBoneScale(self.CW_VM:LookupBone(self.BulletBoneName), Vector(1, 1, 1))
-	end
+	self:setExtendedMagazineBonesHidden(self.CW_VM, false)
+	self:setExtendedMagazineBonesHidden(self.CW_VM2, false)
 end
 
 CustomizableWeaponry:registerAttachment(att)

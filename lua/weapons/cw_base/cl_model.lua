@@ -32,10 +32,10 @@ SWEP.ViewModelOffsetPosAkimboL = Vector(0, 5, 0)
 SWEP.ViewModelOffsetAngAkimboL = Angle(0, 0, -20)
 SWEP.ViewModelOffsetPosAkimboR = Vector(0, 5, 0)
 SWEP.ViewModelOffsetAngAkimboR = Angle(0, 0, 20)
-SWEP.ViewModelReloadDownPos = Vector(0, 0, -100)
-SWEP.ViewModelReloadDownAng = Angle(35, 0, 0)
-SWEP.ViewModelReloadDownPos2 = Vector(0, 0, -100)
-SWEP.ViewModelReloadDownAng2 = Angle(35, 0, 0)
+SWEP.ViewModelReloadDownPos = Vector(0, 0, -25)
+SWEP.ViewModelReloadDownAng = Angle(-90, 0, 0)
+SWEP.ViewModelReloadDownPos2 = Vector(0, 0, -25)
+SWEP.ViewModelReloadDownAng2 = Angle(-90, 0, 0)
 -- solo-wield variants (can be changed per-weapon or by attachments)
 SWEP.ViewModelSoloReloadDownPos = Vector(0, 0, -20)
 SWEP.ViewModelSoloReloadDownAng = Angle(-45, 0, 0)
@@ -83,6 +83,45 @@ function LerpAngleCW20(delta, start, finish)
 	return start
 end
 
+local function createAkimboRecoilState()
+	return {
+		pos = Vector(0, 0, 0),
+		ang = Angle(0, 0, 0),
+		pos2 = Vector(0, 0, 0),
+		ang2 = Angle(0, 0, 0),
+		posDiff = Vector(0, 0, 0),
+		angDiff = Angle(0, 0, 0),
+		fireMove = 0
+	}
+end
+
+function SWEP:getAkimboRecoilState(rightSide)
+	if not self.AkimboRecoilStates then
+		self.AkimboRecoilStates = {
+			left = createAkimboRecoilState(),
+			right = createAkimboRecoilState()
+		}
+	end
+
+	return rightSide and self.AkimboRecoilStates.right or self.AkimboRecoilStates.left
+end
+
+local function recoverAkimboRecoil(state, frameTime, restoreSpeed)
+	state.pos2 = LerpVectorCW20(frameTime * restoreSpeed * 0.9, state.pos2, state.pos)
+	state.ang2 = LerpAngleCW20(frameTime * restoreSpeed * 0.9, state.ang2, state.ang)
+
+	state.posDiff.x = state.pos.x - state.pos2.x
+	state.posDiff.y = state.pos.y - state.pos2.y
+	state.posDiff.z = state.pos.z - state.pos2.z
+
+	state.angDiff.p = state.ang.p - state.ang2.p
+	state.angDiff.y = state.ang.y - state.ang2.y
+	state.angDiff.r = state.ang.r - state.ang2.r
+
+	state.pos = LerpVectorCW20(frameTime * restoreSpeed, state.pos, Vec0 + state.posDiff)
+	state.ang = LerpAngleCW20(frameTime * restoreSpeed, state.ang, Ang0 + state.angDiff)
+end
+
 function SWEP:initRenderTarget(size)
 	self.ScopeRT = GetRenderTarget("cw2_scope_rt_" .. size, size, size, false)
 end
@@ -92,7 +131,20 @@ function SWEP:getRenderTargetSize()
 end
 
 function SWEP:GetTracerOrigin()
-	if self.dt.State == CW_AIMING and self.SimulateCenterMuzzle and self.CenterPos then
+	local mirroredShot = self.isDualwield and self._AkimboTracerHand == "mirrored"
+
+	if mirroredShot then
+		if IsValid(self.CW_VM2) and self.MuzzleAttachment then
+			local muzzle = self.CW_VM2:GetAttachment(self.MuzzleAttachment)
+			if muzzle and muzzle.Pos then
+				return muzzle.Pos
+			end
+		end
+		if IsValid(self.Owner) then
+			return self.Owner:GetShootPos()
+		end
+		return self:GetPos()
+	elseif self.dt.State == CW_AIMING and self.SimulateCenterMuzzle and self.CenterPos then
 		return self.CenterPos
 	end
 
@@ -120,14 +172,14 @@ function SWEP:getAnimSeek()
 	return self.CW_VM:GetCycle() * self.CW_VM:SequenceDuration()
 end
 
-function SWEP:CreateShell(sh)
+function SWEP:CreateShell(sh, fmode)
 	if self.Owner:ShouldDrawLocalPlayer() or self.NoShells then
 		return
 	end
 	
 	sh = self.Shell or sh
-	vm = self.CW_VM
-		if fmode and fmode == 1 then
+	local vm = self.CW_VM
+	if fmode == 1 then
 		vm = self.CW_VM2
 	end
 	
@@ -172,13 +224,24 @@ function SWEP:CreateShell(sh)
 	end
 end
 
-function SWEP:offsetBoltBone()
+function SWEP:offsetBoltBone(rightSide)
 	if self.DontMoveBoltOnHipFire and self.dt.State ~= CW_AIMING then
 		return
 	end
 	
-	self.CurBoltBonePos = self.BoltShootOffset * 1
-	ManipulateBonePosition(self.CW_VM, self.BoltBoneID, self.CurBoltBonePos)
+	local vm = rightSide and self.CW_VM2 or self.CW_VM
+	local bone = rightSide and self.BoltBoneID2 or self.BoltBoneID
+	if not vm or not bone then
+		return
+	end
+
+	local pos = self.BoltShootOffset * 1
+	if rightSide then
+		self.CurBoltBonePos2 = pos
+	else
+		self.CurBoltBonePos = pos
+	end
+	ManipulateBonePosition(vm, bone, pos)
 end
 
 local Vec50 = Vector(-50, 0, 0)
@@ -265,6 +328,13 @@ function SWEP:setupBoltBone(boltName)
 	if boltName then
 		self.BoltBoneID = self.CW_VM:LookupBone(boltName)
 		self.CurBoltBonePos = Vector(0, 0, 0)
+		if self.CW_VM2 then
+			self.BoltBoneID2 = self.CW_VM2:LookupBone(boltName)
+			self.CurBoltBonePos2 = Vector(0, 0, 0)
+		else
+			self.BoltBoneID2 = nil
+			self.CurBoltBonePos2 = nil
+		end
 	end
 end
 
@@ -446,6 +516,12 @@ function SWEP:offsetBones()
 					ManipulateBonePosition(vm, v.bone, v.curPos)
 					ManipulateBoneAngles(vm, v.bone, v.curAng)
 				end
+
+				local mirroredBone = self.vmBones2 and self.vmBones2[v.boneName]
+				if self.CW_VM2 and mirroredBone then
+					ManipulateBonePosition(self.CW_VM2, mirroredBone, v.curPos)
+					ManipulateBoneAngles(self.CW_VM2, mirroredBone, v.curAng)
+				end
 			end
 		end
 	end
@@ -486,15 +562,20 @@ function SWEP:offsetBones()
 			self.CurBoltBonePos = math.ApproachVector(self.CurBoltBonePos, Vec0, FT * recoverySpeed)
 		end
 	end
+
+	if self.CW_VM2 and self.BoltBoneID2 and self.CurBoltBonePos2 then
+		ManipulateBonePosition(self.CW_VM2, self.BoltBoneID2, self.CurBoltBonePos2)
+		self.CurBoltBonePos2 = math.ApproachVector(self.CurBoltBonePos2, Vec0, FT * self.BoltBonePositionRecoverySpeed)
+	end
 end
 
-function SWEP:CreateMuzzle()
+function SWEP:CreateMuzzle(fmode)
 	if self.Owner:ShouldDrawLocalPlayer() then
 		return
 	end
 
-	vm = self.CW_VM
-		if fmode and fmode == 1 then
+	local vm = self.CW_VM
+	if fmode == 1 then
 		vm = self.CW_VM2
 	end
 	
@@ -700,6 +781,25 @@ function SWEP:PreDrawViewModel()
 	--render.SetBlend(0)
 end
 
+function SWEP:syncAkimboModelState()
+	if not IsValid(self.CW_VM) or not IsValid(self.CW_VM2) then
+		return
+	end
+
+	local skin = self.CW_VM:GetSkin()
+	if self.CW_VM2:GetSkin() ~= skin then
+		self.CW_VM2:SetSkin(skin)
+	end
+
+	local bodygroupCount = math.min(self.CW_VM:GetNumBodyGroups(), self.CW_VM2:GetNumBodyGroups())
+	for i = 0, bodygroupCount - 1 do
+		local bodygroup = self.CW_VM:GetBodygroup(i)
+		if self.CW_VM2:GetBodygroup(i) ~= bodygroup then
+			self.CW_VM2:SetBodygroup(i, bodygroup)
+		end
+	end
+end
+
 -- this draws the custom viewmodel
 function SWEP:drawViewModel()
 	if not self.CW_VM then
@@ -762,6 +862,11 @@ function SWEP:applyViewModelAxisTransform(pos, ang, axisPos, axisAng)
 	return pos, ang
 end
 
+local function isReloadViewModelSequence(sequence)
+	sequence = string.lower(sequence or "")
+	return sequence:find("reload", 1, true) or sequence:find("insert", 1, true) or sequence:find("pump", 1, true)
+end
+
 function SWEP:applyOffsetToVM()
 	local CT = UnPredictedCurTime()
 	
@@ -812,73 +917,49 @@ function SWEP:applyOffsetToVM()
 		end
 	end
 	
-	RotateAroundAxis(ang, Right(ang), self.BlendAng.x + self.RecoilAng.p)
-	
 	local swayIntensity = self.dt.State == CW_AIMING and self.AimSwayIntensity or self.SwayIntensity
-	
-	-- first we offset the viewmodel position
-	if not self.ViewModelFlip then
-		RotateAroundAxis(ang, Up(ang), self.BlendAng.y + self.RecoilAng.y - self.AngleDelta.y * 0.4 * swayIntensity)
-		RotateAroundAxis(ang, Forward(ang), self.BlendAng.z + self.RecoilAng.r + self.AngleDelta.y * 0.4 * swayIntensity)
-	else
-		RotateAroundAxis(ang, Up(ang), -self.BlendAng.y + self.RecoilAng.y - self.AngleDelta.y * 0.4 * swayIntensity)
-		RotateAroundAxis(ang, Forward(ang), -self.BlendAng.z + self.RecoilAng.r + self.AngleDelta.y * 0.4 * swayIntensity)
+	local dualWield = self.isDualwield and self.CW_VM2
+	local leftRecoilPos, leftRecoilAng, leftFireMove = self.RecoilPos, self.RecoilAng, self.FireMove
+	local rightRecoilPos, rightRecoilAng, rightFireMove = self.RecoilPos, self.RecoilAng, self.FireMove
+
+	if dualWield then
+		local leftRecoil = self:getAkimboRecoilState(false)
+		local rightRecoil = self:getAkimboRecoilState(true)
+		leftRecoilPos, leftRecoilAng, leftFireMove = leftRecoil.pos, leftRecoil.ang, leftRecoil.fireMove
+		rightRecoilPos, rightRecoilAng, rightFireMove = rightRecoil.pos, rightRecoil.ang, rightRecoil.fireMove
 	end
 
-	if not self.ViewModelFlip then
-		pos = pos + (self.BlendPos.x + self.AngleDelta.y * 0.05 * swayIntensity + self.RecoilPos.z) * Right(ang)
+	local leftPos, leftAng = self:applyViewModelTransform(pos, ang, leftRecoilPos, leftRecoilAng, leftFireMove, swayIntensity)
+	local rightPos, rightAng
+	if dualWield then
+		rightPos, rightAng = self:applyViewModelTransform(pos, ang, rightRecoilPos, rightRecoilAng, rightFireMove, swayIntensity)
 	else
-		pos = pos - (self.BlendPos.x - self.AngleDelta.y * 0.05 * swayIntensity - self.RecoilPos.z) * Right(ang)
+		rightPos = Vector(leftPos)
+		rightAng = Angle(leftAng.p, leftAng.y, leftAng.r)
 	end
-	
-	pos = pos + (self.BlendPos.y - self.FireMove - self.RecoilPos.y) * Forward(ang)
-	pos = pos + (self.BlendPos.z - self.AngleDelta.p * 0.1 * swayIntensity - self.RecoilPos.z) * Up(ang)
-	
-	-- then we apply the viewmodel movement
-	RotateAroundAxis(ang, Right(ang), CurAngMod.x + self.BipodAng[1])
-	
-	if not self.ViewModelFlip then
-		RotateAroundAxis(ang, Up(ang), CurAngMod.y + self.BipodAng[2])
-		RotateAroundAxis(ang, Forward(ang), CurAngMod.z + self.BipodAng[3])
-	else
-		RotateAroundAxis(ang, Up(ang), CurAngMod.y + self.BipodAng[2])
-		RotateAroundAxis(ang, Forward(ang), CurAngMod.z + self.BipodAng[3])
-	end
-	
-	if not self.ViewModelFlip then
-		pos = pos + (CurPosMod.x + self.BipodPos[1] + self.RecoilAng.y) * Right(ang)
-	else
-		pos = pos + (CurPosMod.x + self.BipodPos[1] + self.RecoilAng.y) * Right(ang)
-	end
-	
-	pos = pos + (CurPosMod.y + self.BipodPos[2]) * Forward(ang)
-	pos = pos + (CurPosMod.z + self.BipodPos[3]) * Up(ang)
-	
-	local leftPos = pos
-	local rightPos = pos
-	local leftAng = Angle(ang.p, ang.y, ang.r)
-	local rightAng = Angle(ang.p, ang.y, ang.r)
 
-	if self.isDualwield and self.CW_VM2 then
+	if dualWield then
 		local separation = -1
-		leftPos = pos - Right(ang) * separation
-		rightPos = pos + Right(ang) * separation
+		leftPos = leftPos - Right(leftAng) * separation
+		rightPos = rightPos + Right(rightAng) * separation
 	end
 
 	local leftReloadFrac = 0
 	local rightReloadFrac = 0
-	local leftSequence = self.Sequence or ""
+	local leftSequence = self.CW_VM:GetSequenceName(self.CW_VM:GetSequence()) or ""
+	local leftCycle = self.CW_VM:GetCycle()
 	local leftReloadEnd = leftSequence == self.Animations.reload_end or (self.Animations.rechamber_onehand and leftSequence == self.Animations.rechamber_onehand)
+	local leftReloading = self.IsReloading or isReloadViewModelSequence(leftSequence)
 
 	-- apply reload-down fraction for dualwield or when a weapon requests solo reload-down
-	if (self.isDualwield or self.allowSoloReloadDown) and self.IsReloading and self.Cycle <= 0.98 and not leftReloadEnd then
-		leftReloadFrac = math.sin(math.Clamp(self.Cycle, 0, 1) * math.pi)
+	if (self.isDualwield or self.allowSoloReloadDown) and leftReloading and leftCycle <= 0.98 and not leftReloadEnd then
+		leftReloadFrac = math.sin(math.Clamp(leftCycle, 0, 1) * math.pi)
 	end
 
 	if self.isDualwield and self.CW_VM2 then
 		local rightSequence = self.CW_VM2:GetSequenceName(self.CW_VM2:GetSequence()) or ""
 		local rightReloadEnd = rightSequence == (self.Animations.reload_end_right or self.Animations.reload_end) or (self.Animations.rechamber_onehand_right and rightSequence == self.Animations.rechamber_onehand_right)
-		local rightReloading = rightSequence and (rightSequence:find("reload") ~= nil or rightSequence:find("insert") ~= nil or rightSequence:find("pump") ~= nil)
+		local rightReloading = isReloadViewModelSequence(rightSequence)
 		if not rightReloading and self.RightShotgunReloadState ~= 0 and self.RightReloadDelay and CurTime() < self.RightReloadDelay then
 			rightReloading = true
 		end
@@ -909,8 +990,8 @@ function SWEP:applyOffsetToVM()
 	local rightOffsetPos = baseRightPos + (rightReloadFrac > 0 and rightDownPos * rightReloadFrac or Vector(0, 0, 0))
 	local rightOffsetAng = baseRightAng + (rightReloadFrac > 0 and rightDownAng * rightReloadFrac or Angle(0, 0, 0))
 
-	leftPos, leftAng = self:applyViewModelAxisTransform(Vector(leftPos), Angle(ang.p, ang.y, ang.r), leftOffsetPos, leftOffsetAng)
-	rightPos, rightAng = self:applyViewModelAxisTransform(Vector(rightPos), Angle(ang.p, ang.y, ang.r), rightOffsetPos, rightOffsetAng)
+	leftPos, leftAng = self:applyViewModelAxisTransform(Vector(leftPos), Angle(leftAng.p, leftAng.y, leftAng.r), leftOffsetPos, leftOffsetAng)
+	rightPos, rightAng = self:applyViewModelAxisTransform(Vector(rightPos), Angle(rightAng.p, rightAng.y, rightAng.r), rightOffsetPos, rightOffsetAng)
 
 	self.CW_VM:SetPos(leftPos)
 	self.CW_VM:SetAngles(leftAng)
@@ -944,15 +1025,18 @@ function SWEP:_drawViewModel()
 	end
 
 	if self.CW_VM2 then
+		self:syncAkimboModelState()
 		self.CW_VM2:FrameAdvance(FrameTime())
 		self.CW_VM2:SetupBones()
+		render.CullMode(self.ViewModelFlip and MATERIAL_CULLMODE_CCW or MATERIAL_CULLMODE_CW)
 		if not self.CW_VM2.hideModel then
 			self.CW_VM2:DrawModel()
 		end
 
-		if self.CW_CSTM_ARMS2 and not self.CW_CSTM_ARMS2.hideModel then
+		if IsValid(self.CW_CSTM_ARMS2) and self.UseHands and not self.CW_CSTM_ARMS2.hideModel then
 			self.CW_CSTM_ARMS2:DrawModel()
 		end
+		render.CullMode(self.ViewModelFlip and MATERIAL_CULLMODE_CW or MATERIAL_CULLMODE_CCW)
 	end
 	
 	if self.ViewModelFlip then
@@ -1252,14 +1336,19 @@ function SWEP:drawInteractionMenu()
 	end
 end
 
-function SWEP:getBoneOrientation(boneId)
-	local m = self.CW_VM:GetBoneMatrix(boneId)
+function SWEP:getBoneOrientation(boneId, vm)
+	vm = vm or self.CW_VM
+	if not boneId or boneId < 0 then
+		return
+	end
+
+	local m = vm:GetBoneMatrix(boneId)
 	
 	if m then
 		local pos, ang = m:GetTranslation(), m:GetAngles()
 		
 		-- fix model inversion
-		if self.ViewModelFlip then
+		if (vm == self.CW_VM and self.ViewModelFlip) or (vm == self.CW_VM2 and not self.ViewModelFlip) then
 			ang.r = -ang.r
 		end
 		
@@ -1267,32 +1356,113 @@ function SWEP:getBoneOrientation(boneId)
 	end
 end
 
-function SWEP:_drawAttachmentModel(data)
+function SWEP:_drawAttachmentModel(data, vm)
+	vm = vm or self.CW_VM
 	local model = data.ent
-	local pos, ang = self:getBoneOrientation(data._bone) --self.CW_VM:GetBonePosition(data.bone)
+	local boneId = data._bone
+	if vm ~= self.CW_VM then
+		if data._bone2 == nil or data._bone2 < 0 then
+			data._bone2 = vm:LookupBone(data.bone)
+			if data._bone2 == nil and IsValid(self.CW_VM) and vm:GetModel() == self.CW_VM:GetModel() then
+				data._bone2 = data._bone
+			end
+			data._bone2 = data._bone2 or -1
+		end
+		boneId = data._bone2
+	end
 
-	model:SetPos(pos + ang:Forward() * data.pos.x + ang:Right() * data.pos.y + ang:Up() * data.pos.z)
+	local pos, ang = self:getBoneOrientation(boneId, vm)
+	if not pos or not ang then
+		return
+	end
+
+	local mirrored = vm == self.CW_VM2
+	local offsetX = mirrored and data.mirrorPosX and -data.pos.x or data.pos.x
+	local offsetY = mirrored and -data.pos.y or data.pos.y
+	model:SetPos(pos + ang:Forward() * offsetX + ang:Right() * offsetY + ang:Up() * data.pos.z)
 	ang:RotateAroundAxis(ang:Up(), data.angle.y)
 	ang:RotateAroundAxis(ang:Right(), data.angle.p)
 	ang:RotateAroundAxis(ang:Forward(), data.angle.r)
+	if vm == self.CW_VM2 then
+		ang:RotateAroundAxis(ang:Up(), 180)
+		-- Weapon-specific corrections are applied after the common mirror half-turn.
+		local mirrorAngleOffset = data.mirrorAngleOffset
+		if mirrorAngleOffset then
+			ang:RotateAroundAxis(ang:Up(), mirrorAngleOffset.y)
+			ang:RotateAroundAxis(ang:Right(), mirrorAngleOffset.p)
+			ang:RotateAroundAxis(ang:Forward(), mirrorAngleOffset.r)
+		end
+		if data.model == "models/wystan/attachments/2octorrds.mdl" then
+			ang:RotateAroundAxis(ang:Up(), 180)
+		end
+	end
 
 	model:SetAngles(ang)
+	local transformKey = vm == self.CW_VM2 and "_mirroredRender" or "_primaryRender"
+	local renderPos = data[transformKey .. "Pos"]
+	local renderAng = data[transformKey .. "Ang"]
+	if not renderPos then
+		renderPos = Vector(0, 0, 0)
+		renderAng = Angle(0, 0, 0)
+		data[transformKey .. "Pos"] = renderPos
+		data[transformKey .. "Ang"] = renderAng
+	end
+	local currentPos = model:GetPos()
+	local currentAng = model:GetAngles()
+	renderPos.x, renderPos.y, renderPos.z = currentPos.x, currentPos.y, currentPos.z
+	renderAng.p, renderAng.y, renderAng.r = currentAng.p, currentAng.y, currentAng.r
+
+	local mirroredModel = vm == self.CW_VM2 and not self.ViewModelFlip
+	if mirroredModel then
+		if not data.mirrorMatrix then
+			local size = data.size or Vector(1, 1, 1)
+			data.mirrorMatrix = Matrix()
+			data.mirrorMatrix:Scale(Vector(size.x, -size.y, size.z))
+		end
+		model:EnableMatrix("RenderMultiply", data.mirrorMatrix)
+	elseif data.matrix then
+		model:EnableMatrix("RenderMultiply", data.matrix)
+	else
+		model:DisableMatrix("RenderMultiply")
+	end
 	
-	if data.animated then
+	if data.animated and vm == self.CW_VM then
 		model:FrameAdvance(FrameTime())
 		model:SetupBones()
 	end
 	
+	if mirroredModel then
+		render.CullMode(MATERIAL_CULLMODE_CW)
+	end
 	model:DrawModel()
+	if mirroredModel then
+		render.CullMode(MATERIAL_CULLMODE_CCW)
+	end
 end
 
-function SWEP:_drawAttachmentModels(data)
+function SWEP:forEachLaserPose(data, callback)
+	if not data or not IsValid(data.ent) then
+		return
+	end
+
+	if self.isDualwield and IsValid(self.CW_VM2)
+		and data._primaryRenderPos and data._primaryRenderAng
+		and data._mirroredRenderPos and data._mirroredRenderAng then
+		callback(data._primaryRenderPos, data._primaryRenderAng, false, "primary")
+		callback(data._mirroredRenderPos, data._mirroredRenderAng, true, "mirrored")
+	else
+		callback(data.ent:GetPos(), self:getLaserAngles(data.ent), false, "primary")
+	end
+end
+
+function SWEP:_drawAttachmentModels(data, vm)
+	vm = vm or self.CW_VM
 	if data.models then
 		for key, modelData in ipairs(data.models) do
-			self:_drawAttachmentModels(modelData)
+			self:_drawAttachmentModels(modelData, vm)
 		end
 	else
-		self:_drawAttachmentModel(data)
+		self:_drawAttachmentModel(data, vm)
 	end
 end
 
@@ -1305,7 +1475,10 @@ function SWEP:drawAttachments()
 	
 	for k, v in ipairs(self.activeRenderAttachments) do
 		-- no point in drawing/positioning models that are not visible
-		self:_drawAttachmentModels(v)
+		self:_drawAttachmentModels(v, self.CW_VM)
+		if self.isDualwield and IsValid(self.CW_VM2) then
+			self:_drawAttachmentModels(v, self.CW_VM2)
+		end
 	end
 	
 	-- call various functions that attachments may (or may not) add (such as laser sights)
@@ -1388,6 +1561,36 @@ function SWEP:getBaseViewModelPos()
 	end
 	
 	return Vec0, Vec0
+end
+
+function SWEP:applyViewModelTransform(pos, ang, recoilPos, recoilAng, fireMove, swayIntensity)
+	local sidePos = Vector(pos)
+	local sideAng = Angle(ang.p, ang.y, ang.r)
+
+	RotateAroundAxis(sideAng, Right(sideAng), self.BlendAng.x + recoilAng.p)
+
+	if not self.ViewModelFlip then
+		RotateAroundAxis(sideAng, Up(sideAng), self.BlendAng.y + recoilAng.y - self.AngleDelta.y * 0.4 * swayIntensity)
+		RotateAroundAxis(sideAng, Forward(sideAng), self.BlendAng.z + recoilAng.r + self.AngleDelta.y * 0.4 * swayIntensity)
+		sidePos = sidePos + (self.BlendPos.x + self.AngleDelta.y * 0.05 * swayIntensity + recoilPos.z) * Right(sideAng)
+	else
+		RotateAroundAxis(sideAng, Up(sideAng), -self.BlendAng.y + recoilAng.y - self.AngleDelta.y * 0.4 * swayIntensity)
+		RotateAroundAxis(sideAng, Forward(sideAng), -self.BlendAng.z + recoilAng.r + self.AngleDelta.y * 0.4 * swayIntensity)
+		sidePos = sidePos - (self.BlendPos.x - self.AngleDelta.y * 0.05 * swayIntensity - recoilPos.z) * Right(sideAng)
+	end
+
+	sidePos = sidePos + (self.BlendPos.y - fireMove - recoilPos.y) * Forward(sideAng)
+	sidePos = sidePos + (self.BlendPos.z - self.AngleDelta.p * 0.1 * swayIntensity - recoilPos.z) * Up(sideAng)
+
+	RotateAroundAxis(sideAng, Right(sideAng), CurAngMod.x + self.BipodAng[1])
+	RotateAroundAxis(sideAng, Up(sideAng), CurAngMod.y + self.BipodAng[2])
+	RotateAroundAxis(sideAng, Forward(sideAng), CurAngMod.z + self.BipodAng[3])
+
+	sidePos = sidePos + (CurPosMod.x + self.BipodPos[1] + recoilAng.y) * Right(sideAng)
+	sidePos = sidePos + (CurPosMod.y + self.BipodPos[2]) * Forward(sideAng)
+	sidePos = sidePos + (CurPosMod.z + self.BipodPos[3]) * Up(sideAng)
+
+	return sidePos, sideAng
 end
 
 function SWEP:addRunTime()
@@ -1746,26 +1949,38 @@ function SWEP:performViewmodelMovement()
 	if self.LuaViewmodelRecoil then
 		-- the 'fake' viewmodel weapon recoil should only be reset if the weapon in question is using it 
 		self.RecoilRestoreSpeed = math.Approach(self.RecoilRestoreSpeed, 10, FT * 10)
-		self.RecoilPos2 = LerpVectorCW20(FT * self.RecoilRestoreSpeed * 0.9, self.RecoilPos2, self.RecoilPos)
-		self.RecoilAng2 = LerpAngleCW20(FT * self.RecoilRestoreSpeed * 0.9, self.RecoilAng2, self.RecoilAng)
-		
-		self.RecoilPosDiff.x = self.RecoilPos.x - self.RecoilPos2.x
-		self.RecoilPosDiff.y = self.RecoilPos.y - self.RecoilPos2.y
-		self.RecoilPosDiff.z = self.RecoilPos.z - self.RecoilPos2.z
-		
-		self.RecoilAngDiff.x = self.RecoilAng.x - self.RecoilAng2.x
-		self.RecoilAngDiff.y = self.RecoilAng.y - self.RecoilAng2.y
-		self.RecoilAngDiff.z = self.RecoilAng.z - self.RecoilAng2.z
-		
-		self.RecoilPos = LerpVectorCW20(FT * self.RecoilRestoreSpeed, self.RecoilPos, Vec0 + self.RecoilPosDiff)
-		self.RecoilAng = LerpAngleCW20(FT * self.RecoilRestoreSpeed, self.RecoilAng, Ang0 + self.RecoilAngDiff)
+		if self.isDualwield and self.CW_VM2 then
+			recoverAkimboRecoil(self:getAkimboRecoilState(false), FT, self.RecoilRestoreSpeed)
+			recoverAkimboRecoil(self:getAkimboRecoilState(true), FT, self.RecoilRestoreSpeed)
+		else
+			self.RecoilPos2 = LerpVectorCW20(FT * self.RecoilRestoreSpeed * 0.9, self.RecoilPos2, self.RecoilPos)
+			self.RecoilAng2 = LerpAngleCW20(FT * self.RecoilRestoreSpeed * 0.9, self.RecoilAng2, self.RecoilAng)
+
+			self.RecoilPosDiff.x = self.RecoilPos.x - self.RecoilPos2.x
+			self.RecoilPosDiff.y = self.RecoilPos.y - self.RecoilPos2.y
+			self.RecoilPosDiff.z = self.RecoilPos.z - self.RecoilPos2.z
+
+			self.RecoilAngDiff.x = self.RecoilAng.x - self.RecoilAng2.x
+			self.RecoilAngDiff.y = self.RecoilAng.y - self.RecoilAng2.y
+			self.RecoilAngDiff.z = self.RecoilAng.z - self.RecoilAng2.z
+
+			self.RecoilPos = LerpVectorCW20(FT * self.RecoilRestoreSpeed, self.RecoilPos, Vec0 + self.RecoilPosDiff)
+			self.RecoilAng = LerpAngleCW20(FT * self.RecoilRestoreSpeed, self.RecoilAng, Ang0 + self.RecoilAngDiff)
+		end
 	end
 	
 	-- the 'fake' viewmodel recoil from shooting while aiming
-	self.FireMove = LerpCW20(FT * 15, self.FireMove, 0)
+	if self.isDualwield and self.CW_VM2 then
+		local leftRecoil = self:getAkimboRecoilState(false)
+		local rightRecoil = self:getAkimboRecoilState(true)
+		leftRecoil.fireMove = LerpCW20(FT * 15, leftRecoil.fireMove, 0)
+		rightRecoil.fireMove = LerpCW20(FT * 15, rightRecoil.fireMove, 0)
+	else
+		self.FireMove = LerpCW20(FT * 15, self.FireMove, 0)
+	end
 end
 
-function SWEP:makeVMRecoil(mod)
+function SWEP:makeVMRecoil(mod, rightSide)
 	mod = mod or 1
 	
 	-- make the recoil get stronger as the player spends more time firing the weapon non-stop
@@ -1781,13 +1996,21 @@ function SWEP:makeVMRecoil(mod)
 	local strength = math.Clamp(self.Recoil, 0.3, 1.8)
 	
 	self.RecoilRestoreSpeed = 5
-	self.RecoilPos.x = strength * sideMul * self.LuaVMRecoilAxisMod.hor
-	self.RecoilPos.y = strength * forwardMul * 2 * self.LuaVMRecoilAxisMod.forward --math.Rand(self.Recoil * 0.75, self.Recoil)
-	self.RecoilPos.z = strength * vertMul * self.LuaVMRecoilAxisMod.vert
-	
-	self.RecoilAng.p = strength * vertMul * 5 * self.LuaVMRecoilAxisMod.pitch
-	self.RecoilAng.y = strength * sideMul * self.LuaVMRecoilAxisMod.hor --math.Rand(-self.Recoil, self.Recoil) * 0.1
-	self.RecoilAng.r = strength * rollMul * self.LuaVMRecoilAxisMod.roll --math.Rand(-self.Recoil, self.Recoil) * 0.1
+	local recoilPos = self.RecoilPos
+	local recoilAng = self.RecoilAng
+	if self.isDualwield and self.CW_VM2 then
+		local recoil = self:getAkimboRecoilState(rightSide)
+		recoilPos = recoil.pos
+		recoilAng = recoil.ang
+	end
+
+	recoilPos.x = strength * sideMul * self.LuaVMRecoilAxisMod.hor
+	recoilPos.y = strength * forwardMul * 2 * self.LuaVMRecoilAxisMod.forward --math.Rand(self.Recoil * 0.75, self.Recoil)
+	recoilPos.z = strength * vertMul * self.LuaVMRecoilAxisMod.vert
+
+	recoilAng.p = strength * vertMul * 5 * self.LuaVMRecoilAxisMod.pitch
+	recoilAng.y = strength * sideMul * self.LuaVMRecoilAxisMod.hor --math.Rand(-self.Recoil, self.Recoil) * 0.1
+	recoilAng.r = strength * rollMul * self.LuaVMRecoilAxisMod.roll --math.Rand(-self.Recoil, self.Recoil) * 0.1
 end
 
 function SWEP:GetViewModelPosition(pos, ang)

@@ -75,7 +75,7 @@ if CLIENT then
 		["bruentiltgrip_r"] = { type = "Model", model = "models/shared/grips/r_bruentiltgrip.mdl", bone = "weapon", rel = "", pos = Vector(-0.03, 4.5, 0.155), angle = Angle(0, -90, 0), adjustment = {min = 4.5, max = 5.147, axis = "y", inverseOffsetCalc = false}, size = Vector(1, 1, 1), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
 		["ftactiger_r"] = { type = "Model", model = "models/shared/grips/r_ftactiger.mdl", bone = "weapon", rel = "", pos = Vector(0, 4.5, 0.5), angle = Angle(0, -90, 0), size = Vector(1, 1, 1), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
 		--sight
-		["md_microt1"] = {model = "models/cw2/attachments/microt1.mdl", bone = "weapon", pos = Vector(0.022, -2.2, 3.27), angle = Angle(0, 180, 0), adjustment = {min = -2.714, max = -0.547, axis = "y", inverseOffsetCalc = false}, size = Vector(.5, .5, .5)},
+		["md_microt1"] = {model = "models/cw2/attachments/microt1.mdl", bone = "weapon", pos = Vector(0.022, -2.2, 3.27), angle = Angle(0, 180, 0), mirrorAngleOffset = Angle(0, 180, 0), adjustment = {min = -2.714, max = -0.547, axis = "y", inverseOffsetCalc = false}, size = Vector(.5, .5, .5)},
 		["corioenforcer"] = { type = "Model", model = "models/shared/optics/r_corio_enforcer.mdl", bone = "weapon", rel = "", pos = Vector(0.1, -1.70, 2.65), angle = Angle(0, -90, 0), adjustment = {min = -2.236, max = -0.961, axis = "y", inverseOffsetCalc = false}, size = Vector(1, 1, 1), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
 		["too_reflex_exps"] = { type = "Model", model = "models/eftatts/eft_scope_exps.mdl", bone = "weapon", rel = "", pos = Vector(0, -1, 3.05), angle = Angle(0, -90, 0), adjustment = {min = -1.986, max = -0.940, axis = "y", inverseOffsetCalc = false}, size = Vector(0.75, 0.75, 0.75), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
 		["md_acog"] = {model = "models/wystan/attachments/2cog.mdl", bone = "weapon", pos = Vector(-0.35, -7.5 ,-2.75 ), angle = Angle(0, 0, 0), adjustment = {min = -8.165, max = -7.5, axis = "y", inverseOffsetCalc = false}, size = Vector(1, 1, 1)},
@@ -216,7 +216,7 @@ SWEP.ReloadTime_Empty = 2.2
 SWEP.ReloadHalt = 3.2
 SWEP.ReloadHalt_Empty = 4.3
 
-SWEP.UseHands = true
+SWEP.UseHands = false
 
 SWEP.ForegripOverride = true
 SWEP.ForegripParent = "nah"

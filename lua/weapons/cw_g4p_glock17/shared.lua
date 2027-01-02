@@ -80,7 +80,7 @@ if CLIENT then
 		["md_tundra9mm"] = { type = "Model", model = "models/cw2/attachments/9mmsuppressor.mdl", bone = "Glock18 Barrel", rel = "", pos = Vector(0, -6.35, 0.779), angle = Angle(0, 0, 0), size = Vector(0.8, 0.8, 0.8), color = Color(255, 255, 255, 255)},		["md_csgo_taclight"] = { type = "Model", model = "models/kali/weapons/csgo/eq_taclight_pistol.mdl", bone = "gun", rel = "", pos = Vector(0.039, 4.3, -2.76), angle = Angle(0, 90, 0), size = Vector(0.8, 0.8, 0.8), color = Color(255, 255, 255, 255)},
 		["md_csgo_silencer_pistol"] = { type = "Model", model = "models/kali/weapons/csgo/eq_suppressor_pistol.mdl", bone = "Glock18 Barrel", rel = "", pos = Vector(0, 6.329, -3.901), angle = Angle(0, 90, 0), size = Vector(1, 1, 1), color = Color(255, 255, 255, 255)},	
 		["md_csgo_taclight"] = { type = "Model", model = "models/kali/weapons/csgo/eq_taclight_pistol.mdl", bone = "Glock18", rel = "", pos = Vector(0, 4.38, -3.12), angle = Angle(0, 90, 0), size = Vector(0.899, 0.899, 0.899), color = Color(255, 255, 255, 255)},
-		["md_tcw_9mm_33rnd"] = { type = "Model", model = "models/weapons/v_tfa_vector.mdl", bone = "Glock18 Magazine", rel = "", pos = Vector(-2.030, 20.05, 2.090), angle = Angle(0, 90, 0), size = Vector(0.74, 0.74, 0.74), color = Color(255, 255, 255, 255)},
+		["md_tcw_9mm_33rnd"] = { type = "Model", model = "models/weapons/v_tfa_vector.mdl", bone = "Glock18 Magazine", rel = "", pos = Vector(-2.030, 20.05, 2.090), mirrorPosX = true, angle = Angle(0, 90, 0), size = Vector(0.74, 0.74, 0.74), color = Color(255, 255, 255, 255)},
 	}
 	
 	SWEP.HoldBoltWhileEmpty = true
@@ -194,6 +194,22 @@ SWEP.Damage = 32
 SWEP.DeployTime = 1
 SWEP.Chamberable = false
 
+function SWEP:setExtendedMagazineBonesHidden(vm, hidden)
+	if not IsValid(vm) then
+		return
+	end
+
+	local scale = hidden and Vector(0.009, 0.009, 0.009) or Vector(1, 1, 1)
+	for _, boneName in ipairs({self.MagBoneName, self.BulletBoneName}) do
+		if boneName then
+			local bone = vm:LookupBone(boneName)
+			if bone and bone >= 0 then
+				vm:ManipulateBoneScale(bone, scale)
+			end
+		end
+	end
+end
+
 SWEP.ReloadSpeed = 1
 SWEP.ReloadTime = 3
 SWEP.ReloadHalt = 3
@@ -210,6 +226,10 @@ self.HoodPos = Vector(2.01, 5, 1.03)
 self.HoodAng = Vector(0.2, 0, 0)
 self.DocterPos = Vector(2.01, 5, 0.65)
 self.DocterAng = Vector(0, 0, 0)
+if self.ActiveAttachments.md_tcw_9mm_33rnd then
+	self:setExtendedMagazineBonesHidden(self.CW_VM, true)
+	self:setExtendedMagazineBonesHidden(self.CW_VM2, true)
+end
 if self.ActiveAttachments.doi_atow_onehand then
 	self.HoodPos = Vector(0.402, 5, 1.206)
 	self.HoodAng = Vector(2.111, 0.704, 62.613)
@@ -235,7 +255,7 @@ end
 if self.ActiveAttachments.cw_akimbo then
 	self.ViewModelOffsetPos = Vector(-1, 5, -0.5)
 	self.ViewModelOffsetAng = Angle(0, 0, -30)
-	self.ViewModelOffsetPos2 = Vector(-3, 5, -0.5)
+	self.ViewModelOffsetPos2 = Vector(1, 5, -0.5)
 	self.ViewModelOffsetAng2 = Angle(0, 0, 30)
 end
 end

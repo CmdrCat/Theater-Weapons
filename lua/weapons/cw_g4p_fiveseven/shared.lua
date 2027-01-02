@@ -81,10 +81,10 @@ if CLIENT then
 	}
 
 	SWEP.AttachmentModelsVM = {
-		["md_anpeq15"] = { type = "Model", model = "models/cw2/attachments/anpeq15.mdl", bone = "frame", rel = "", pos = Vector(-3, 0, 0.2), angle = Angle(0, 0, 90), size = Vector(0.349, 0.349, 0.349)},
-		["md_docter"] = { type = "Model", model = "models/wystan/attachments/2octorrds.mdl", bone = "slide", rel = "", pos = Vector(-0.2, 0.284, -0.08), angle = Angle(90, 0, -90), size = Vector(1, 1, 1), color = Color(255, 255, 255, 0), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
+		["md_anpeq15"] = { type = "Model", model = "models/cw2/attachments/anpeq15.mdl", bone = "frame", rel = "", pos = Vector(-3, 0, 0.2), angle = Angle(0, 0, 90), mirrorAngleOffset = Angle(0, 180, 0), size = Vector(0.349, 0.349, 0.349)},
+		["md_docter"] = { type = "Model", model = "models/wystan/attachments/2octorrds.mdl", bone = "slide", rel = "", pos = Vector(-0.2, 0.284, -0.08), angle = Angle(90, 0, -90), mirrorAngleOffset = Angle(0, 0, 180), size = Vector(1, 1, 1), color = Color(255, 255, 255, 0), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
 		["md_csgo_silencer_pistol"] = { type = "Model", model = "models/kali/weapons/csgo/eq_suppressor_pistol.mdl", bone = "frame", rel = "", pos = Vector(5.26, -6.26, 0.159), angle = Angle(180, 0, 90), size = Vector(1, 1, 1)},
-		["md_csgo_taclight"] = { type = "Model", model = "models/kali/weapons/csgo/eq_taclight_pistol.mdl", bone = "frame", rel = "", pos = Vector(4.36, 4.5, 0.15), angle = Angle(180, 0, -90), size = Vector(1, 1, 1)},
+		["md_csgo_taclight"] = { type = "Model", model = "models/kali/weapons/csgo/eq_taclight_pistol.mdl", bone = "frame", rel = "", pos = Vector(4.36, 4.5, 0.15), angle = Angle(180, 0, -90), mirrorAngleOffset = Angle(0, 180, 180), size = Vector(1, 1, 1)},
 	}
 	
 	SWEP.HoldBoltWhileEmpty = true
@@ -217,7 +217,7 @@ end
 if self.ActiveAttachments.cw_akimbo then
 	self.ViewModelOffsetPos = Vector(-1, 8, 0.5)
 	self.ViewModelOffsetAng = Angle(0, 0, -30)
-	self.ViewModelOffsetPos2 = Vector(-4, 8, 0.5)
+	self.ViewModelOffsetPos2 = Vector(1, 8, 0.5)
 	self.ViewModelOffsetAng2 = Angle(0, 0, 30)
 end
 end

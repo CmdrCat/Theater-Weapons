@@ -364,7 +364,7 @@ end
 if self.ActiveAttachments.cw_akimbo then
 	self.ViewModelOffsetPos = Vector(-1, 5, 0)
 	self.ViewModelOffsetAng = Angle(0, 0, -40)
-	self.ViewModelOffsetPos2 = Vector(-3, 5, 0)
+	self.ViewModelOffsetPos2 = Vector(1, 5, 0)
 	self.ViewModelOffsetAng2 = Angle(0, 0, 40)
 end
 end

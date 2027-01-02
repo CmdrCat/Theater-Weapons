@@ -2,6 +2,7 @@ local att = {}
 att.name = "md_vector_sac3_conversion"
 att.displayName = "SAC3 Conversion"
 att.displayNameShort = "SAC3"
+att.clampClipOnAttach = true
 
 att.statModifiers = {HipSpreadMult = -0.5,
 					 MaxSpreadIncMult = 39,

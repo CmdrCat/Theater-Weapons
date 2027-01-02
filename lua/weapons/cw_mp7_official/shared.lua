@@ -66,16 +66,21 @@ if CLIENT then
 		["md_acog"] = {[1] = Vector(-2.17, 0, -0.852), [2] = Vector(0, 0, 0)}}
 	
 	SWEP.AttachmentModelsVM = {
-		["md_aimpoint"] = {model = "models/wystan/attachments/aimpoint.mdl", bone = "mp7_main", pos = Vector(-4.927, 2.484, 0.188), angle = Angle(-90, 90, 0), size = Vector(0.8, 0.8, 0.8)},
-		["md_microt1"] = {model = "models/cw2/attachments/microt1.mdl", bone = "mp7_main", pos = Vector(-0.819, -2.135, -0.005), angle = Angle(90, 0, -90), size = Vector(0.349, 0.349, 0.349)},
-		["md_anpeq15"] = {model = "models/cw2/attachments/anpeq15.mdl", bone = "mp7_main", pos = Vector(5.162, -0.343, -0.687), angle = Angle(0, 180, 180), size = Vector(0.5, 0.5, 0.5)},
-		["md_schmidt_shortdot"] = {model = "models/cw2/attachments/schmidt.mdl", bone = "mp7_main", pos = Vector(-4.719, 2.282, 0.25), angle = Angle(0, 0, -90), size = Vector(0.75, 0.75, 0.75)},
-		["md_acog"] = {model = "models/wystan/attachments/2cog.mdl", bone = "mp7_main", pos = Vector(-4.637, 2.27, 0.273), angle = Angle(-90, 0, -90), size = Vector(0.75, 0.75, 0.75)},
-		["too_reflex_exps"] = { type = "Model", model = "models/eftatts/eft_scope_exps.mdl", bone = "mp7_main", rel = "", pos = Vector(0.4, -2, 0), angle = Angle(0, 0, -90), size = Vector(1, 1, 1), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
+		["md_aimpoint"] = {model = "models/wystan/attachments/aimpoint.mdl", bone = "mp7_main", pos = Vector(-4.927, 2.484, 0.188), angle = Angle(-90, 90, 0), mirrorAngleOffset = Angle(0, 180, 180), size = Vector(0.8, 0.8, 0.8)},
+		["md_microt1"] = {model = "models/cw2/attachments/microt1.mdl", bone = "mp7_main", pos = Vector(-0.819, -2.135, -0.005), angle = Angle(90, 0, -90), mirrorAngleOffset = Angle(0, 180, 180), size = Vector(0.349, 0.349, 0.349)},
+		["md_anpeq15"] = {model = "models/cw2/attachments/anpeq15.mdl", bone = "mp7_main", pos = Vector(5.162, -0.343, -0.687), angle = Angle(0, 180, 180), mirrorAngleOffset = Angle(0, 180, 180), size = Vector(0.5, 0.5, 0.5)},
+		["md_schmidt_shortdot"] = {model = "models/cw2/attachments/schmidt.mdl", bone = "mp7_main", pos = Vector(-4.719, 2.282, 0.25), angle = Angle(0, 0, -90), mirrorAngleOffset = Angle(0, 180, 180), size = Vector(0.75, 0.75, 0.75)},
+		["md_acog"] = {model = "models/wystan/attachments/2cog.mdl", bone = "mp7_main", pos = Vector(-4.637, 2.27, 0.273), angle = Angle(-90, 0, -90), mirrorAngleOffset = Angle(0, 180, 180), size = Vector(0.75, 0.75, 0.75)},
+		["too_reflex_exps"] = { type = "Model", model = "models/eftatts/eft_scope_exps.mdl", bone = "mp7_main", rel = "", pos = Vector(0.4, -2, 0), angle = Angle(0, 0, -90), mirrorAngleOffset = Angle(0, 180, 180), size = Vector(1, 1, 1), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
 		--Stocks
 		["bg_ar15regularstock_mp7a1"] = { type = "Model", model = "models/cw2/rifles/ar15.mdl", bone = "mp7_stock", rel = "", pos = Vector(-1.642, -2.344, -2.21), angle = Angle(0, 0, -90), size = Vector(1, 1, 1), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
 		["bg_ar15sturdystock_mp7a1"] = { type = "Model", model = "models/cw2/rifles/ar15.mdl", bone = "mp7_stock", rel = "", pos = Vector(-1.642, -2.344, -2.21), angle = Angle(0, 0, -90), size = Vector(1, 1, 1), color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
 		["bg_precisionstock_mp7a1"] = {model = "models/khrcw2/v_snip_sr338.mdl", bone = "mp7_stock", rel = "", pos = Vector(-0.754, -2.459, -3.099), angle = Angle(0, 0, -90), size = Vector(1, 1, 1)}}
+
+	SWEP.AttachmentExclusions = {["bg_ar15regularstock_mp7a1"] = {"cw_akimbo"},
+							     ["bg_ar15sturdystock_mp7a1"] = {"cw_akimbo"},
+							     ["bg_precisionstock_mp7a1"] = {"cw_akimbo"}
+	}
 
 	SWEP.LaserPosAdjust = {x = 0, y = 0, z = 0.25}
 	SWEP.LaserAngAdjust = {p = 0, y = 180, r = 0}
@@ -108,8 +113,8 @@ SWEP.Attachments = {
 	[1] = {header = "Sight", offset = {1100, -400}, atts = {"md_microt1", "md_aimpoint", "too_reflex_exps", "md_schmidt_shortdot", "md_acog"}},
 	[2] = {header = "Muzzle", offset = {-200, -400}, atts = {"bg_mp7_unsuppressed"}},
 	[3] = {header = "Laser", offset = {-200, 0}, atts = {"md_anpeq15"}},
-	[5] = {header = "Stock", offset = {1100, 650}, atts = {"bg_ar15regularstock_mp7a1", "bg_ar15sturdystock_mp7a1", "bg_precisionstock_mp7a1", "bg_nostock"}},
-	--[5] = {header = "Technique", offset = {-200, 0}, atts = {"cw_akimbo"}}, Something wrong with the one-handed thing
+	[5] = {header = "Technique", offset = {-200, 500}, atts = {"cw_akimbo"}},
+	[4] = {header = "Stock", offset = {1100, 650}, atts = {"bg_ar15regularstock_mp7a1", "bg_ar15sturdystock_mp7a1", "bg_precisionstock_mp7a1", "bg_nostock"}},
 	["+reload"] = {header = "Ammo", offset = {1100, 100}, atts = {"am_magnum", "am_matchgrade", "am_atow_lowvel", "am_atow_heavy", "am_atow_ap"}}
 }
 
@@ -250,6 +255,14 @@ if self.ActiveAttachments.cw_akimbo then
 	self.ViewModelOffsetAng = Angle(0, 0, -40)
 	self.ViewModelOffsetPos2 = Vector(2, 0, -1)
 	self.ViewModelOffsetAng2 = Angle(0, 0, 40)
+end
+
+if IsValid(self.CW_VM2) and self.StockBoneName then
+	local stockBone = self.CW_VM2:LookupBone(self.StockBoneName)
+	if stockBone and stockBone >= 0 then
+		local stockScale = self.ActiveAttachments.bg_nostock and Vector(0.009, 0.009, 0.009) or Vector(1, 1, 1)
+		self.CW_VM2:ManipulateBoneScale(stockBone, stockScale)
+	end
 end
 end
 

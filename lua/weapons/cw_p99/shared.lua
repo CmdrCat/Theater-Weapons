@@ -79,7 +79,7 @@ if CLIENT then
 	SWEP.AttachmentModelsVM = {
 		["md_tundra9mm"] = {model = "models/cw2/attachments/9mmsuppressor.mdl", bone = "wpn_body", pos = Vector(-0.203, -9.6, 1.97), angle = Angle(0, 0, 0), size = Vector(0.52, 0.52, 0.52)},
 		["md_rail"] = {model = "models/cw2/attachments/pistolrail.mdl", bone = "wpn_body", pos = Vector(-0.173, -4.663, 0.777), angle = Angle(0, -90, 0), size = Vector(0.15, 0.15, 0.15)},
-		["md_microt1"] = {model = "models/cw2/attachments/microt1.mdl", bone = "wpn_body", pos = Vector(-0.179, -5.311, 3.41), angle = Angle(0, 0, 0), size = Vector(0.37, 0.37, 0.37)},
+		["md_microt1"] = {model = "models/cw2/attachments/microt1.mdl", bone = "wpn_body", pos = Vector(-0.179, -5.311, 3.41), angle = Angle(0, 0, 0), mirrorAngleOffset = Angle(0, 180, 0), size = Vector(0.37, 0.37, 0.37)},
 		["md_insight_x2"] = {model = "models/cw2/attachments/pistollaser.mdl", bone = "wpn_body", pos = Vector(-0.188, -5.661, 1.715), angle = Angle(0, -90, 0), size = Vector(0.14, 0.14, 0.14)}
 	}
 	

@@ -95,13 +95,13 @@ if CLIENT then
 	SWEP.Trivia = {text = "This iconic handgun fires the largest round of any magazine-fed, self-loading pistol: The .50 Action Express.", x = -900, y = -750}
 	
 	SWEP.AttachmentModelsVM = {
-		["too_reflex_mrs"] = { type = "Model", model = "models/eftatts/eft_scope_mrs.mdl", bone = "weapon", rel = "", pos = Vector(3.5, -0.775, 0.2), angle = Angle(0, 0, -90), size = Vector(0.8,0.8,0.8), adjustment = {min = 3.251, max = 4.064, axis = "x", inverseOffsetCalc = false}, color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
-		["md_microt1"] = {model = "models/cw2/attachments/microt1.mdl", bone = "weapon", pos = Vector(3.325, -1.075, 0.209), angle = Angle(90, 0, -90), adjustment = {min = 2.846, max = 4.352, axis = "x", inverseOffsetCalc = false}, size = Vector(0.4, 0.4, 0.4)},
-		["too_reflex_romeo4t"] = {model = "models/eftatts/eft_scope_romeo4t.mdl", bone = "weapon", pos = Vector(3.068, -0.943, 0.212), angle = Angle(0, 0, -90), adjustment = {min = 2.919, max = 4.152, axis = "x", inverseOffsetCalc = false}, size = Vector(0.754, 0.754, 0.754)},
-		["too_reflex_exps"] = {model = "models/eftatts/eft_scope_exps.mdl", bone = "weapon", pos = Vector(3.745, -0.91, 0.206), angle = Angle(0, 0, -90), size = Vector(0.685, 0.685, 0.685)},
-		["md_acog"] = {model = "models/wystan/attachments/2cog.mdl", bone = "weapon", pos = Vector(-1.831, 3.892, 0.504), angle = Angle(-90, 0, -90), size = Vector(0.85, 0.85, 0.85)},
+		["too_reflex_mrs"] = { type = "Model", model = "models/eftatts/eft_scope_mrs.mdl", bone = "weapon", rel = "", pos = Vector(3.5, -0.775, 0.2), angle = Angle(0, 0, -90), mirrorAngleOffset = Angle(0, 180, 180), size = Vector(0.8,0.8,0.8), adjustment = {min = 3.251, max = 4.064, axis = "x", inverseOffsetCalc = false}, color = Color(255, 255, 255, 255), surpresslightning = false, material = "", skin = 0, bodygroup = {} },
+		["md_microt1"] = {model = "models/cw2/attachments/microt1.mdl", bone = "weapon", pos = Vector(3.325, -1.075, 0.209), angle = Angle(90, 0, -90), mirrorAngleOffset = Angle(0, 180, 180), adjustment = {min = 2.846, max = 4.352, axis = "x", inverseOffsetCalc = false}, size = Vector(0.4, 0.4, 0.4)},
+		["too_reflex_romeo4t"] = {model = "models/eftatts/eft_scope_romeo4t.mdl", bone = "weapon", pos = Vector(3.068, -0.943, 0.212), angle = Angle(0, 0, -90), mirrorAngleOffset = Angle(0, 180, 180), adjustment = {min = 2.919, max = 4.152, axis = "x", inverseOffsetCalc = false}, size = Vector(0.754, 0.754, 0.754)},
+		["too_reflex_exps"] = { type = "Model", model = "models/eftatts/eft_scope_exps.mdl", bone = "weapon", rel = "", pos = Vector(3.745, -0.91, 0.206), angle = Angle(0, 0, -90), mirrorAngleOffset = Angle(0, 180, 180), size = Vector(0.685, 0.685, 0.685)},
+		["md_acog"] = {model = "models/wystan/attachments/2cog.mdl", bone = "weapon", pos = Vector(-1.831, 3.892, 0.504), angle = Angle(-90, 0, -90), mirrorAngleOffset = Angle(0, 180, 180), size = Vector(0.85, 0.85, 0.85)},
 		["md_saker"] = {model = "models/cw2/attachments/556suppressor.mdl", bone = "weapon", pos = Vector(-4.784, -0.408, -1.581), angle = Angle(0, 90, 0), size = Vector(0.6, 0.6, 0.6)},
-	["ins2_atow_clamplaser"] = {model = "models/khrcw2/ins2pack/attachments/lasers/laserrifle.mdl", pos = Vector(-17.5, -2.5 , 1.85), angle = Angle(0, 0, 0), size = Vector(1,1,0.7), bone = "weapon"},
+	["ins2_atow_clamplaser"] = {model = "models/khrcw2/ins2pack/attachments/lasers/laserrifle.mdl", pos = Vector(-17.5, -2.5 , 1.85), angle = Angle(0, 0, 0), mirrorAngleOffset = Angle(0, 180, 0), size = Vector(1,1,0.7), bone = "weapon"},
 	}
 
 end

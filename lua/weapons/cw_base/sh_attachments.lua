@@ -105,6 +105,17 @@ function SWEP:_attach(cur, curPos, inherit)
 	if att.attachFunc then
 		att.attachFunc(self)
 	end
+	self:syncDualWieldClipSize()
+	if att.clampClipOnAttach then
+		local primaryClipSize = self.Primary.ClipSize
+		if self:Clip1() > primaryClipSize then
+			self:SetClip1(primaryClipSize)
+		end
+
+		if self.isDualwield and self:Clip2() > self.Secondary.ClipSize then
+			self:SetClip2(self.Secondary.ClipSize)
+		end
+	end
 
 	if att.sharedAmmoPool then
 		self:syncAmmoReserve(att.sharedAmmoPool)
@@ -290,6 +301,7 @@ function SWEP:_detach(category, pos, skipDependencyCheck)
 	if foundAtt.detachFunc then
 		foundAtt.detachFunc(self)
 	end
+	self:syncDualWieldClipSize()
 
 	if foundAtt.sharedAmmoPool then
 		self:syncAmmoReserve(foundAtt.sharedAmmoPool)

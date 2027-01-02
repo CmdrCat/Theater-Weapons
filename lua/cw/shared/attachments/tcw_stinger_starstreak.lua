@@ -40,75 +40,91 @@ if CLIENT then
 			or string.find(sequenceName, "insert", 1, true)
 		if isReloadSequence and cycle < 0.99 then return end
 
-		local position = viewModel:GetPos()
-		local angles = self:getLaserAngles(viewModel)
-		local angleAdjust = att.LaserAngAdjust or Angle(0, 0, 0)
-
-		angles:RotateAroundAxis(angles:Right(), angleAdjust.p)
-		angles:RotateAroundAxis(angles:Up(), angleAdjust.y)
-		angles:RotateAroundAxis(angles:Forward(), angleAdjust.r)
-
-		local direction = angles * 1
-		if not self.freeAimOn and self.dt.State == CW_AIMING then
-			local viewPunch = owner:GetViewPunchAngles()
-			direction.p = owner:EyeAngles().p + viewPunch.p
-		end
-		local forward = direction:Forward()
-		local posAdjust = att.LaserPosAdjust or Vector(0, 0, 0)
-		local laserStart = position
-			+ angles:Right() * posAdjust.x
-			+ angles:Forward() * posAdjust.y
-			+ angles:Up() * posAdjust.z
-
-		laserTrace.start = laserStart
-		laserTrace.endpos = laserStart + forward * att.laserRange
-		laserTrace.filter = owner
-		laserTrace.mask = MASK_SHOT
-		local trace = util.TraceLine(laserTrace)
-
-		if not self.lastLaserPos then
-			self.lastLaserPos = trace.HitPos
+		local viewModels = {{model = self.CW_VM, mirrored = false, hand = "primary"}}
+		if self.isDualwield and IsValid(self.CW_VM2) then
+			viewModels[#viewModels + 1] = {model = self.CW_VM2, mirrored = true, hand = "mirrored"}
 		end
 
-		local distance = math.Clamp(att.laserRange * trace.Fraction, 0, att.laserBeamRange)
-		local uv = math.max(distance / 32, 1)
-		if util.PointContents(trace.HitPos) == CONTENTS_SOLID or self.NearWall then return end
+		for _, handData in ipairs(viewModels) do
+			local emitterViewModel = handData.model
+			local position = emitterViewModel:GetPos()
+			local sourceAngles = self:getLaserAngles(emitterViewModel)
+			local angles = Angle(sourceAngles.p, sourceAngles.y, sourceAngles.r)
+			local angleAdjust = att.LaserAngAdjust or Angle(0, 0, 0)
 
-		local renderColor = self:getSightColor(att.name) or Color(255, 0, 0, 255)
-		local laserHQ = GetConVarNumber("cw_laser_quality") > 1
-		render.SetBlend(1)
-		renderColor.a = 255
-		render.SetMaterial(laserBeam)
-		render.DrawBeam(laserStart + forward, trace.HitPos, 1, 1, 5000, renderColor)
-		render.DrawBeam(laserStart + forward, trace.HitPos, 1, 0, uv, renderColor)
+			angles:RotateAroundAxis(angles:Right(), angleAdjust.p)
+			angles:RotateAroundAxis(angles:Up(), angleAdjust.y)
+			angles:RotateAroundAxis(angles:Forward(), angleAdjust.r)
 
-		if laserHQ then
-			render.DrawBeam(laserStart + forward, trace.HitPos, 1, 0, uv, renderColor)
-			render.DrawBeam(laserStart + forward, trace.HitPos, 1, 0, uv, renderColor)
-		end
+			local direction = angles * 1
+			if not self.freeAimOn and self.dt.State == CW_AIMING then
+				local viewPunch = owner:GetViewPunchAngles()
+				direction.p = owner:EyeAngles().p + viewPunch.p
+			end
+			local forward = direction:Forward()
+			local posAdjust = att.LaserPosAdjust or Vector(0, 0, 0)
+			local offsetX = handData.mirrored and not self.ViewModelFlip and -posAdjust.x or posAdjust.x
+			local laserStart = position
+				+ angles:Right() * offsetX
+				+ angles:Forward() * posAdjust.y
+				+ angles:Up() * posAdjust.z
 
-		renderColor.a = 255
-		render.SetMaterial(laserDot)
-		if GetConVarNumber("cw_laser_blur") >= 1 then
-			render.DrawBeam(self.lastLaserPos, trace.HitPos, 1.5, 0, 0.99, renderColor)
-			local movement = math.Clamp(self.lastLaserPos:Distance(trace.HitPos), 0, 2)
-			movement = 1 - movement / 2
-			if movement < 2 then
-				renderColor.a = 255 * movement
-				render.DrawSprite(trace.HitPos, 1.5, 1.5, renderColor)
+			laserTrace.start = laserStart
+			laserTrace.endpos = laserStart + forward * att.laserRange
+			laserTrace.filter = owner
+			laserTrace.mask = MASK_SHOT
+			local trace = util.TraceLine(laserTrace)
+
+			self._laserLastPosByAttachment = self._laserLastPosByAttachment or {}
+			local lastPosByHand = self._laserLastPosByAttachment[att.name]
+			if not lastPosByHand then
+				lastPosByHand = {}
+				self._laserLastPosByAttachment[att.name] = lastPosByHand
+			end
+			local lastLaserPos = lastPosByHand[handData.hand] or trace.HitPos
+			lastPosByHand[handData.hand] = lastLaserPos
+
+			local distance = math.Clamp(att.laserRange * trace.Fraction, 0, att.laserBeamRange)
+			local uv = math.max(distance / 32, 1)
+			if util.PointContents(trace.HitPos) != CONTENTS_SOLID and not self.NearWall then
+				local renderColor = self:getSightColor(att.name) or Color(255, 0, 0, 255)
+				local laserHQ = GetConVarNumber("cw_laser_quality") > 1
+				render.SetBlend(1)
+				renderColor.a = 255
+				render.SetMaterial(laserBeam)
+				render.DrawBeam(laserStart + forward, trace.HitPos, 1, 1, 5000, renderColor)
+				render.DrawBeam(laserStart + forward, trace.HitPos, 1, 0, uv, renderColor)
+
 				if laserHQ then
-					renderColor.a = 33 * movement
-					render.DrawSprite(trace.HitPos, 3, 3, renderColor)
+					render.DrawBeam(laserStart + forward, trace.HitPos, 1, 0, uv, renderColor)
+					render.DrawBeam(laserStart + forward, trace.HitPos, 1, 0, uv, renderColor)
 				end
-			end
-		else
-			render.DrawSprite(trace.HitPos, 1.5, 1.5, renderColor)
-			if laserHQ then
-				renderColor.a = 33
-				render.DrawSprite(trace.HitPos, 3, 3, renderColor)
+
+				renderColor.a = 255
+				render.SetMaterial(laserDot)
+				if GetConVarNumber("cw_laser_blur") >= 1 then
+					render.DrawBeam(lastLaserPos, trace.HitPos, 1.5, 0, 0.99, renderColor)
+					local movement = math.Clamp(lastLaserPos:Distance(trace.HitPos), 0, 2)
+					movement = 1 - movement / 2
+					if movement < 2 then
+						renderColor.a = 255 * movement
+						render.DrawSprite(trace.HitPos, 1.5, 1.5, renderColor)
+						if laserHQ then
+							renderColor.a = 33 * movement
+							render.DrawSprite(trace.HitPos, 3, 3, renderColor)
+						end
+					end
+				else
+					render.DrawSprite(trace.HitPos, 1.5, 1.5, renderColor)
+					if laserHQ then
+						renderColor.a = 33
+						render.DrawSprite(trace.HitPos, 3, 3, renderColor)
+					end
+				end
+
+				lastPosByHand[handData.hand] = trace.HitPos
 			end
 		end
-		self.lastLaserPos = trace.HitPos
 	end
 end
 
